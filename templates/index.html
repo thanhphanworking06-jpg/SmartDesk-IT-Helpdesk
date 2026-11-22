@@ -1,323 +1,882 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - SmartDesk</title>
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SmartDesk - IT Helpdesk</title>
+    <!-- Shared stylesheet used across SmartDesk pages -->
+    <link
+      rel="stylesheet"
+      href="{{ url_for('static', filename='style.css') }}"
+    />
 
     <style>
-        /* General page styling */
-        body {
-            font-family: Arial, sans-serif;
-            margin: 40px;
-            background-color: #f4f6f9;
-        }
+      /* Dashboard layout: these styles complement the shared stylesheet. */
+      :root {
+        --sd-blue: #2563eb;
+        --sd-ink: #172033;
+        --sd-muted: #64748b;
+        --sd-border: #e2e8f0;
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #f4f7fb;
+        color: var(--sd-ink);
+      }
+      .app-layout {
+        display: flex;
+        min-height: 100vh;
+      }
+      .sidebar {
+        width: 245px;
+        flex-shrink: 0;
+        padding: 28px 18px;
+        background: #111827;
+        color: white;
+      }
+      .brand {
+        font-size: 24px;
+        font-weight: 800;
+        margin-bottom: 35px;
+      }
+      .brand span {
+        color: #60a5fa;
+      }
+      .sidebar nav a {
+        display: block;
+        padding: 12px 14px;
+        margin-bottom: 8px;
+        color: #cbd5e1;
+        border-radius: 10px;
+        text-decoration: none;
+      }
+      .sidebar nav a:hover,
+      .sidebar nav a.active {
+        background: #1e293b;
+        color: white;
+      }
+      .sidebar form {
+        margin: 20px 0 0;
+      }
+      .sidebar .logout-btn {
+        width: 100%;
+        justify-content: flex-start;
+        background: #1f2937;
+        border: 1px solid #374151;
+        color: #e2e8f0;
+      }
+      .sidebar .logout-btn:hover {
+        background: #374151;
+        box-shadow: none;
+      }
+      .main-content {
+        flex: 1;
+        min-width: 0;
+        padding: 36px;
+      }
+      .page-header h1 {
+        margin: 0;
+        font-size: 30px;
+      }
+      .page-header p,
+      .welcome-text {
+        color: var(--sd-muted);
+      }
+      .page-header p {
+        margin: 5px 0 0;
+      }
+      .welcome-text {
+        margin: 15px 0 0;
+      }
 
-        h1 {
-            color: #234a7d;
-        }
+      /* Summary cards */
+      .dashboard-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 18px;
+        margin: 24px 0;
+      }
+      .stat-card {
+        background: white;
+        border: 1px solid var(--sd-border);
+        border-top: 4px solid var(--accent);
+        border-radius: 16px;
+        padding: 24px;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.035);
+      }
+      .stat-card h3 {
+        margin: 0 0 12px;
+        font-size: 14px;
+        font-weight: 500;
+        color: var(--sd-muted);
+      }
+      .stat-card p {
+        margin: 0;
+        font-size: 32px;
+        font-weight: 800;
+        color: var(--sd-ink);
+      }
+      .stat-card.total {
+        --accent: #2563eb;
+      }
+      .stat-card.open {
+        --accent: #f59e0b;
+      }
+      .stat-card.progress {
+        --accent: #8b5cf6;
+      }
+      .stat-card.resolved {
+        --accent: #10b981;
+      }
+      .card {
+        background: white;
+        border: 1px solid var(--sd-border);
+        border-radius: 16px;
+        padding: 24px;
+        margin-bottom: 24px;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.035);
+      }
+      .card > h2 {
+        margin: 0 0 20px;
+        font-size: 21px;
+      }
 
-        /* Ticket table styling */
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            background-color: white;
-        }
+      /* Buttons and links */
+      button,
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 11px 18px;
+        border: 1px solid transparent;
+        border-radius: 10px;
+        background: var(--sd-blue);
+        color: white;
+        font: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+        transition:
+          background 0.18s ease,
+          box-shadow 0.18s ease;
+      }
+      button:hover,
+      .btn:hover {
+        background: #1d4ed8;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #93c5fd;
+        outline-offset: 2px;
+      }
+      .filter-actions {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .filter-actions .clear-link {
+        padding: 10px 16px;
+        border-radius: 10px;
+        background: #eff6ff;
+        color: var(--sd-blue);
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .filter-actions .clear-link:hover {
+        background: #dbeafe;
+      }
 
-        th, td {
-            padding: 12px;
-            border: 1px solid #ddd;
-            text-align: left;
-        }
+      /* Search and custom filter dropdowns */
+      .filter-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+        align-items: start;
+      }
+      .filter-group {
+        min-width: 0;
+      }
+      .filter-group label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #475569;
+      }
+      .filter-group .search-input {
+        display: block;
+        width: 100%;
+        min-height: 46px;
+        margin: 0;
+        padding: 11px 14px;
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        background: white;
+        color: var(--sd-ink);
+        font: inherit;
+        font-size: 14px;
+      }
+      .filter-group .search-input:focus {
+        outline: none;
+        border-color: var(--sd-blue);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      }
+      .custom-select {
+        position: relative;
+        width: 100%;
+      }
+      .custom-select-trigger {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        min-height: 46px;
+        padding: 11px 14px;
+        background: white;
+        color: var(--sd-ink);
+        border: 1px solid #cbd5e1;
+        border-radius: 10px;
+        font-size: 14px;
+        font-weight: 500;
+        text-align: left;
+        box-shadow: none;
+      }
+      .custom-select-trigger:hover {
+        background: white;
+        border-color: #94a3b8;
+        box-shadow: none;
+      }
+      .custom-select.open .custom-select-trigger {
+        border-color: var(--sd-blue);
+        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+      }
+      .select-arrow {
+        flex-shrink: 0;
+        width: 8px;
+        height: 8px;
+        margin-left: 12px;
+        border-right: 2px solid var(--sd-muted);
+        border-bottom: 2px solid var(--sd-muted);
+        transform: translateY(-2px) rotate(45deg);
+        transition: transform 0.18s ease;
+      }
+      .custom-select.open .select-arrow {
+        transform: translateY(2px) rotate(225deg);
+      }
+      .custom-select-menu {
+        display: none;
+        position: absolute;
+        top: calc(100% + 7px);
+        left: 0;
+        right: 0;
+        z-index: 50;
+        max-height: 255px;
+        overflow-y: auto;
+        padding: 6px;
+        background: white;
+        border: 1px solid var(--sd-border);
+        border-radius: 12px;
+        box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+      }
+      .custom-select.open .custom-select-menu {
+        display: block;
+      }
+      .custom-select-menu button {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        width: 100%;
+        padding: 10px 12px;
+        background: transparent;
+        border: 0;
+        border-radius: 8px;
+        color: #334155;
+        font-size: 13px;
+        font-weight: 500;
+        text-align: left;
+        box-shadow: none;
+      }
+      .custom-select-menu button:hover,
+      .custom-select-menu button:focus-visible {
+        background: #eff6ff;
+        color: var(--sd-blue);
+        box-shadow: none;
+      }
+      .custom-select-menu button.selected {
+        background: #eff6ff;
+        color: var(--sd-blue);
+        font-weight: 700;
+      }
+      .custom-select-menu button.selected::after {
+        content: "✓";
+        font-weight: 800;
+        margin-left: 8px;
+      }
 
-        th {
-            background-color: #234a7d;
-            color: white;
+      /* Ticket table and status badges */
+      .section-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .section-heading h2 {
+        margin: 0;
+        font-size: 21px;
+      }
+      .table-wrapper {
+        width: 100%;
+        overflow-x: auto;
+      }
+      .ticket-table {
+        width: 100%;
+        min-width: 950px;
+        border-collapse: collapse;
+      }
+      .ticket-table th {
+        padding: 14px;
+        background: #f8fafc;
+        color: var(--sd-muted);
+        font-size: 12px;
+        text-align: left;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      .ticket-table td {
+        padding: 15px 14px;
+        border-top: 1px solid var(--sd-border);
+        font-size: 14px;
+        vertical-align: middle;
+      }
+      .ticket-table tbody tr:hover {
+        background: #f8fafc;
+      }
+      .ticket-description {
+        max-width: 220px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 5px 11px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        white-space: nowrap;
+      }
+      .status-open,
+      .priority-medium {
+        background: #fef3c7;
+        color: #92400e;
+      }
+      .status-in-progress {
+        background: #dbeafe;
+        color: #1d4ed8;
+      }
+      .status-resolved,
+      .priority-low {
+        background: #dcfce7;
+        color: #166534;
+      }
+      .priority-high {
+        background: #fee2e2;
+        color: #991b1b;
+      }
+      .table-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .table-actions form {
+        margin: 0;
+      }
+      .table-actions .action-link {
+        display: inline-flex;
+        padding: 7px 12px;
+        border-radius: 8px;
+        background: #eff6ff;
+        color: var(--sd-blue);
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+        white-space: nowrap;
+      }
+      .table-actions .action-link:hover {
+        background: #dbeafe;
+      }
+      .table-actions .delete-btn {
+        padding: 7px 12px;
+        border: 1px solid #fecaca;
+        border-radius: 8px;
+        background: #fee2e2;
+        color: #b91c1c;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .table-actions .delete-btn:hover {
+        background: #fecaca;
+      }
+      .empty-state {
+        text-align: center;
+        padding: 30px 12px !important;
+        color: var(--sd-muted);
+      }
+      @media (max-width: 1100px) {
+        .dashboard-stats,
+        .filter-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
         }
-
-        /* Dashboard statistics container */
-        .dashboard-stats {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin: 20px 0;
+      }
+      @media (max-width: 768px) {
+        .app-layout {
+          flex-direction: column;
         }
-
-        /* Individual statistics card */
-        .stat-card {
-            background-color: white;
-            border: 1px solid #ddd;
-            border-radius: 10px;
-            padding: 20px;
-            text-align: center;
+        .sidebar {
+          width: 100%;
+          padding: 18px;
         }
-
-        /* Statistics title */
-        .stat-card h3 {
-            font-size: 16px;
-            color: #555;
-            margin-bottom: 10px;
+        .brand {
+          margin-bottom: 14px;
         }
-
-        /* Statistics number */
-        .stat-card p {
-            font-size: 28px;
-            font-weight: bold;
-            color: #2563eb;
-            margin: 0;
+        .main-content {
+          padding: 20px;
         }
-
-        /* Responsive layout for smaller screens */
-        @media (max-width: 768px) {
-            .dashboard-stats {
-                grid-template-columns: repeat(2, 1fr);
-            }
+      }
+      @media (max-width: 600px) {
+        .dashboard-stats,
+        .filter-grid {
+          grid-template-columns: 1fr;
         }
+        .section-heading {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .card {
+          padding: 16px;
+        }
+      }
     </style>
-</head>
-
-
-<body>
-
-    <h1>SmartDesk</h1>
-    
-    <!-- User authentication navigation -->
-    {% if session.get("user_id") %}
-
-        <!-- Display logged-in user's name -->
-        <p>
-            Welcome, <strong>{{ session.get("user_name") }}</strong>!
-        </p>
-
-        <!-- Logout button -->
+  </head>
+  <body>
+    <div class="app-layout">
+      <!-- Sidebar: navigation and authentication actions -->
+      <aside class="sidebar">
+        <div class="brand">Smart<span>Desk</span></div>
+        <nav aria-label="Main navigation">
+          <a href="{{ url_for('home') }}" class="active" aria-current="page"
+            >Dashboard</a
+          >
+          <a href="{{ url_for('create_ticket') }}">+ Create Ticket</a>
+        </nav>
+        {% if session.get('user_id') %}
         <form action="{{ url_for('logout') }}" method="POST">
-            <button type="submit">Logout</button>
+          <button type="submit" class="logout-btn">Logout</button>
         </form>
+        {% else %}
+        <nav aria-label="Account navigation">
+          <a href="{{ url_for('login') }}">Login</a>
+          <a href="{{ url_for('register') }}">Register</a>
+        </nav>
+        {% endif %}
+      </aside>
 
-    {% else %}
+      <main class="main-content">
+        <header class="page-header">
+          <h1>Dashboard</h1>
+          <p>Manage and track IT support tickets.</p>
+        </header>
+        {% if session.get('user_id') %}
+        <p class="welcome-text">
+          Welcome back, <strong>{{ session.get('user_name') }}</strong>!
+        </p>
+        {% endif %}
 
-        <!-- Register link -->
-        <a href="{{ url_for('register') }}">Register</a>
-
-        &nbsp; | &nbsp;
-
-        <!-- Login link -->
-        <a href="{{ url_for('login') }}">Login</a>
-
-    {% endif %}
-
-    <p>IT Support Ticket Management System</p>
-
-    {% if current_role == "IT Support" %}
-        <h2>My Assigned Tickets</h2>
-    {% else %}
-        <h2>Support Tickets</h2>
-    {% endif %}
-    
-    <!-- Dashboard Statistics -->
-    <div class="dashboard-stats">
-
-        <!-- Total Tickets -->
-        <div class="stat-card">
+        <!-- Statistics come from the Flask home route. -->
+        <section class="dashboard-stats" aria-label="Ticket statistics">
+          <div class="stat-card total">
             <h3>Total Tickets</h3>
-            <p>{{ stats["total"] }}</p>
-        </div>
-
-        <!-- Open Tickets -->
-        <div class="stat-card">
+            <p>{{ stats['total'] or 0 }}</p>
+          </div>
+          <div class="stat-card open">
             <h3>Open Tickets</h3>
-            <p>{{ stats["open"] or 0 }}</p>
-        </div>
-
-        <!-- In Progress Tickets -->
-        <div class="stat-card">
+            <p>{{ stats['open'] or 0 }}</p>
+          </div>
+          <div class="stat-card progress">
             <h3>In Progress</h3>
-            <p>{{ stats["in_progress"] or 0 }}</p>
-        </div>
-
-        <!-- Resolved Tickets -->
-        <div class="stat-card">
+            <p>{{ stats['in_progress'] or 0 }}</p>
+          </div>
+          <div class="stat-card resolved">
             <h3>Resolved</h3>
-            <p>{{ stats["resolved"] or 0 }}</p>
-        </div>
+            <p>{{ stats['resolved'] or 0 }}</p>
+          </div>
+        </section>
 
+        <!-- GET keeps search, status, priority and sort in the URL. -->
+        <section class="card" aria-labelledby="filters-title">
+          <h2 id="filters-title">Search &amp; Filters</h2>
+          <form action="{{ url_for('home') }}" method="GET">
+            <div class="filter-grid">
+              <div class="filter-group">
+                <label for="search">Search Tickets</label>
+                <input
+                  class="search-input"
+                  type="search"
+                  id="search"
+                  name="search"
+                  placeholder="Search tickets..."
+                  value="{{ search or '' }}"
+                />
+              </div>
+
+              <!-- The hidden input is the value actually submitted to Flask. -->
+              <div class="filter-group">
+                <label id="status-label">Status</label>
+                <div class="custom-select" data-select>
+                  <input
+                    type="hidden"
+                    name="status"
+                    value="{{ status_filter or '' }}"
+                  />
+                  <button
+                    type="button"
+                    class="custom-select-trigger"
+                    aria-labelledby="status-label status-value"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="status-options"
+                  >
+                    <span class="custom-select-value" id="status-value"
+                      >All Statuses</span
+                    >
+                    <span class="select-arrow" aria-hidden="true"></span>
+                  </button>
+                  <div
+                    class="custom-select-menu"
+                    id="status-options"
+                    role="listbox"
+                    aria-labelledby="status-label"
+                  >
+                    <button type="button" role="option" data-value="">
+                      All Statuses
+                    </button>
+                    <button type="button" role="option" data-value="Open">
+                      Open
+                    </button>
+                    <button
+                      type="button"
+                      role="option"
+                      data-value="In Progress"
+                    >
+                      In Progress
+                    </button>
+                    <button type="button" role="option" data-value="Resolved">
+                      Resolved
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <label id="priority-label">Priority</label>
+                <div class="custom-select" data-select>
+                  <input
+                    type="hidden"
+                    name="priority"
+                    value="{{ priority_filter or '' }}"
+                  />
+                  <button
+                    type="button"
+                    class="custom-select-trigger"
+                    aria-labelledby="priority-label priority-value"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="priority-options"
+                  >
+                    <span class="custom-select-value" id="priority-value"
+                      >All Priorities</span
+                    >
+                    <span class="select-arrow" aria-hidden="true"></span>
+                  </button>
+                  <div
+                    class="custom-select-menu"
+                    id="priority-options"
+                    role="listbox"
+                    aria-labelledby="priority-label"
+                  >
+                    <button type="button" role="option" data-value="">
+                      All Priorities
+                    </button>
+                    <button type="button" role="option" data-value="Low">
+                      Low
+                    </button>
+                    <button type="button" role="option" data-value="Medium">
+                      Medium
+                    </button>
+                    <button type="button" role="option" data-value="High">
+                      High
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="filter-group">
+                <label id="sort-label">Sort By</label>
+                <div class="custom-select" data-select>
+                  <input
+                    type="hidden"
+                    name="sort"
+                    value="{{ sort_by or 'newest' }}"
+                  />
+                  <button
+                    type="button"
+                    class="custom-select-trigger"
+                    aria-labelledby="sort-label sort-value"
+                    aria-haspopup="listbox"
+                    aria-expanded="false"
+                    aria-controls="sort-options"
+                  >
+                    <span class="custom-select-value" id="sort-value"
+                      >Newest First</span
+                    >
+                    <span class="select-arrow" aria-hidden="true"></span>
+                  </button>
+                  <div
+                    class="custom-select-menu"
+                    id="sort-options"
+                    role="listbox"
+                    aria-labelledby="sort-label"
+                  >
+                    <button type="button" role="option" data-value="newest">
+                      Newest First
+                    </button>
+                    <button type="button" role="option" data-value="oldest">
+                      Oldest First
+                    </button>
+                    <button
+                      type="button"
+                      role="option"
+                      data-value="priority_high"
+                    >
+                      Priority: High to Low
+                    </button>
+                    <button
+                      type="button"
+                      role="option"
+                      data-value="priority_low"
+                    >
+                      Priority: Low to High
+                    </button>
+                    <button type="button" role="option" data-value="status">
+                      Status: A to Z
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="filter-actions">
+              <button type="submit">Apply Filters</button>
+              <a class="clear-link" href="{{ url_for('home') }}"
+                >Clear Filters</a
+              >
+            </div>
+          </form>
+        </section>
+
+        <!-- Ticket rows and role-based action visibility. Backend must enforce permissions too. -->
+        <section class="card" aria-labelledby="tickets-title">
+          <div class="section-heading">
+            <h2 id="tickets-title">
+              {{ 'My Assigned Tickets' if current_role == 'IT Support' else
+              'Support Tickets' }}
+            </h2>
+            <a class="btn" href="{{ url_for('create_ticket') }}"
+              >+ New Ticket</a
+            >
+          </div>
+          <div class="table-wrapper">
+            <table class="ticket-table">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Title</th>
+                  <th>Description</th>
+                  <th>Status</th>
+                  <th>Priority</th>
+                  <th>Created By</th>
+                  <th>Assigned To</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for ticket in tickets %}
+                <tr>
+                  <td>#{{ ticket.id }}</td>
+                  <td><strong>{{ ticket.title }}</strong></td>
+                  <td
+                    class="ticket-description"
+                    title="{{ ticket.description }}"
+                  >
+                    {{ ticket.description }}
+                  </td>
+                  <td>
+                    <span
+                      class="badge status-{{ ticket.status | lower | replace(' ', '-') }}"
+                      >{{ ticket.status }}</span
+                    >
+                  </td>
+                  <td>
+                    <span class="badge priority-{{ ticket.priority | lower }}"
+                      >{{ ticket.priority }}</span
+                    >
+                  </td>
+                  <td>{{ ticket.created_by }}</td>
+                  <td>{{ ticket.assigned_to_name or 'Unassigned' }}</td>
+                  <td>
+                    <div class="table-actions">
+                      <a
+                        class="action-link"
+                        href="{{ url_for('ticket_detail', ticket_id=ticket.id) }}"
+                        >View</a
+                      >
+                      {% if current_role != 'IT Support' %}
+                      <a
+                        class="action-link"
+                        href="{{ url_for('edit_ticket', ticket_id=ticket.id) }}"
+                        >Edit</a
+                      >
+                      <form
+                        action="{{ url_for('delete_ticket', ticket_id=ticket.id) }}"
+                        method="POST"
+                        onsubmit="
+                          return confirm(
+                            'Are you sure you want to delete this ticket?',
+                          );
+                        "
+                      >
+                        <button type="submit" class="delete-btn">Delete</button>
+                      </form>
+                      {% endif %}
+                    </div>
+                  </td>
+                </tr>
+                {% else %}
+                <tr>
+                  <td colspan="8" class="empty-state">No tickets found.</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
     </div>
 
-    <br>
+    <script>
+      /* Custom dropdowns: update GET form values and restore selected labels. */
+      document.querySelectorAll("[data-select]").forEach((select) => {
+        const trigger = select.querySelector(".custom-select-trigger");
+        const menu = select.querySelector(".custom-select-menu");
+        const hidden = select.querySelector('input[type="hidden"]');
+        const label = select.querySelector(".custom-select-value");
+        const options = Array.from(menu.querySelectorAll("[data-value]"));
 
-    <!-- Button to open the Create Ticket page -->
-    <a href="/tickets/new">
-        <button type="button">+ Create New Ticket</button>
-    </a>
+        function close() {
+          select.classList.remove("open");
+          trigger.setAttribute("aria-expanded", "false");
+        }
+        function open() {
+          document.querySelectorAll("[data-select]").forEach((other) => {
+            if (other !== select) {
+              other.classList.remove("open");
+              other
+                .querySelector(".custom-select-trigger")
+                .setAttribute("aria-expanded", "false");
+            }
+          });
+          select.classList.add("open");
+          trigger.setAttribute("aria-expanded", "true");
+        }
+        function update(option, focusTrigger = false) {
+          hidden.value = option.dataset.value;
+          label.textContent = option.textContent.trim();
+          options.forEach((item) => {
+            const active = item === option;
+            item.classList.toggle("selected", active);
+            item.setAttribute("aria-selected", String(active));
+            item.tabIndex = active ? 0 : -1;
+          });
+          if (focusTrigger) {
+            close();
+            trigger.focus();
+          }
+        }
+        // Restore the selected value after Flask renders a filtered page.
+        update(
+          options.find((option) => option.dataset.value === hidden.value) ||
+            options[0],
+        );
 
-    
-    <!-- Ticket Search and Filter Form -->
-    <form action="{{ url_for('home') }}" method="GET">
-
-        <!-- Search by title or description -->
-        <label for="search">Search:</label>
-        <input
-            type="text"
-            id="search"
-            name="search"
-            placeholder="Search tickets..."
-            value="{{ search }}"
-        >
-
-        <!-- Filter tickets by status -->
-        <label for="status">Status:</label>
-        <select id="status" name="status">
-            <option value="">All Statuses</option>
-            <option value="Open"
-                {% if status_filter == "Open" %}selected{% endif %}>
-                Open
-            </option>
-            <option value="In Progress"
-                {% if status_filter == "In Progress" %}selected{% endif %}>
-                In Progress
-            </option>
-            <option value="Resolved"
-                {% if status_filter == "Resolved" %}selected{% endif %}>
-                Resolved
-            </option>
-        </select>
-
-            <!-- Filter tickets by priority -->
-            <label for="priority">Priority:</label>
-            <select id="priority" name="priority">
-                <option value="">All Priorities</option>
-                <option value="Low"
-                    {% if priority_filter == "Low" %}selected{% endif %}>
-                    Low
-                </option>
-                <option value="Medium"
-                    {% if priority_filter == "Medium" %}selected{% endif %}>
-                    Medium
-                </option>
-                <option value="High"
-                    {% if priority_filter == "High" %}selected{% endif %}>
-                    High
-                </option>
-            </select>
-
-    <!-- Sort tickets -->
-    <label for="sort">Sort By:</label>
-
-    <select id="sort" name="sort">
-
-        <option value="newest"
-            {% if sort_by == "newest" %}selected{% endif %}>
-            Newest First
-        </option>
-
-        <option value="oldest"
-            {% if sort_by == "oldest" %}selected{% endif %}>
-            Oldest First
-        </option>
-
-        <option value="priority_high"
-            {% if sort_by == "priority_high" %}selected{% endif %}>
-            Priority: High to Low
-        </option>
-
-        <option value="priority_low"
-            {% if sort_by == "priority_low" %}selected{% endif %}>
-            Priority: Low to High
-        </option>
-
-        <option value="status"
-            {% if sort_by == "status" %}selected{% endif %}>
-            Status: A to Z
-        </option>
-
-    </select>
-
-
-            <!-- Apply search and filters -->
-            <button type="submit">Apply Filters</button>
-
-            <!-- Reset search and filters -->
-            <a href="{{ url_for('home') }}">Clear</a>
-
-        </form>
-
-        <br>
-
-
-
-    <br><br>
-
-    <table>
-        <!-- Your existing ticket table stays here -->
-    </table>
-
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Title</th>
-                <th>Description</th>
-                <th>Status</th>
-                <th>Priority</th>
-                <th>Created By</th>
-                <th>Assigned To</th>
-                <th>Actions</th>
-            </tr>
-        </thead>
-
-        <tbody>
-            <!-- Đây là cú pháp Jinja2, công cụ Flask sử dụng để đưa dữ liệu Python vào HTML.
-                Nó có nghĩa là: Với mỗi ticket trong danh sách tickets, hãy tạo một hàng trong bảng. -->
-            {% for ticket in tickets %}
-            <tr>
-                <td>{{ ticket.id }}</td>
-                <td>{{ ticket.title }}</td> <!-- dòng này hiển thị tiêu đề của ticket -->
-                <td>{{ ticket.description }}</td>
-                <td>{{ ticket.status }}</td>
-                <td>{{ ticket.priority }}</td>
-                <td>{{ ticket.created_by }}</td>
-                <td>
-                    {{ ticket.assigned_to_name or "Unassigned" }}
-                </td>
-
-                
-                <td>
-                    <!-- View ticket details -->
-                    <a href="{{ url_for('ticket_detail', ticket_id=ticket.id) }}">
-                        View
-                    </a>
-
-                    {% if current_role != "IT Support" %}
-
-                        <!-- Edit ticket -->
-                        <a href="{{ url_for('edit_ticket', ticket_id=ticket.id) }}">
-                            Edit
-                        </a>
-
-                        <!-- Delete ticket -->
-                        <form
-                            action="{{ url_for('delete_ticket', ticket_id=ticket.id) }}"
-                            method="POST"
-                            style="display: inline;"
-                            onsubmit="return confirm('Are you sure you want to delete this ticket?');"
-                        >
-                            <button type="submit">Delete</button>
-                        </form>
-
-                    {% endif %}
-                </td>
-
-            </tr>   
-            {% else %}
-            <tr>
-                <td colspan="8">No tickets found.</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-
-</body>
-
+        trigger.addEventListener("click", () => {
+          if (select.classList.contains("open")) close();
+          else open();
+        });
+        trigger.addEventListener("keydown", (event) => {
+          if (
+            event.key === "ArrowDown" ||
+            event.key === "ArrowUp" ||
+            event.key === "Enter" ||
+            event.key === " "
+          ) {
+            if (event.key !== "Enter" && event.key !== " ")
+              event.preventDefault();
+            open();
+            const current =
+              options.find((option) => option.dataset.value === hidden.value) ||
+              options[0];
+            current.focus();
+          } else if (event.key === "Escape") close();
+        });
+        options.forEach((option, index) => {
+          option.addEventListener("click", () => update(option, true));
+          option.addEventListener("keydown", (event) => {
+            let nextIndex;
+            if (event.key === "ArrowDown")
+              nextIndex = (index + 1) % options.length;
+            else if (event.key === "ArrowUp")
+              nextIndex = (index - 1 + options.length) % options.length;
+            else if (event.key === "Home") nextIndex = 0;
+            else if (event.key === "End") nextIndex = options.length - 1;
+            else if (event.key === "Escape") {
+              event.preventDefault();
+              close();
+              trigger.focus();
+              return;
+            } else return;
+            event.preventDefault();
+            options[nextIndex].focus();
+          });
+        });
+        document.addEventListener("click", (event) => {
+          if (!select.contains(event.target)) close();
+        });
+      });
+    </script>
+  </body>
 </html>

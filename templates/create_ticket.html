@@ -4,60 +4,415 @@
 
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
     <title>Create Ticket - SmartDesk</title>
+
+    <!-- Shared SmartDesk stylesheet -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* ==========================================
+           CREATE TICKET PAGE - SMARTDESK
+           ========================================== */
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar navigation */
+
+        .sidebar {
+            width: 245px;
+            flex-shrink: 0;
+            padding: 28px 18px;
+            background: #111827;
+            color: #ffffff;
+        }
+
+        .brand {
+            margin-bottom: 35px;
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .brand span {
+            color: #60a5fa;
+        }
+
+        .sidebar nav a {
+            display: block;
+            margin-bottom: 6px;
+            padding: 12px 14px;
+            border-radius: 10px;
+            color: #cbd5e1;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #1e293b;
+            color: #ffffff;
+        }
+
+        /* Main content */
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 36px;
+            background: #f4f7fb;
+        }
+
+        .page-header {
+            margin-bottom: 28px;
+        }
+
+        .page-header h1 {
+            margin: 0 0 8px;
+            color: #172033;
+            font-size: 30px;
+            font-weight: 800;
+        }
+
+        .page-header p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* Ticket form card */
+
+        .ticket-form-card {
+            max-width: 760px;
+            padding: 32px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+        }
+
+        .form-heading {
+            margin-bottom: 28px;
+        }
+
+        .form-heading h2 {
+            margin: 0 0 8px;
+            color: #172033;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .form-heading p {
+            margin: 0;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        /* Form fields */
+
+        .ticket-form {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #334155;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .required-mark {
+            color: #ef4444;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #172033;
+            font-family: inherit;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .form-group input::placeholder,
+        .form-group textarea::placeholder {
+            color: #94a3b8;
+        }
+
+        .form-hint {
+            margin: 7px 0 0;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        /* Form action buttons */
+
+        .form-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 8px;
+        }
+
+        .submit-btn {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .submit-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .cancel-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 22px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #475569;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .cancel-btn:hover {
+            background: #f8fafc;
+        }
+
+        /* Responsive layout */
+
+        @media (max-width: 768px) {
+            .app-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: auto;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .ticket-form-card {
+                padding: 22px;
+            }
+
+            .form-actions {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-    <!-- Website heading -->
-    <h1>SmartDesk</h1>
-    <h2>Create New Ticket</h2>
+    <div class="app-layout">
 
-    <!-- Form for creating a support ticket -->
-    <form method="POST">
+        <!-- Sidebar navigation -->
+        <aside class="sidebar">
 
-        <!-- Ticket title -->
-        <label for="title">Ticket Title:</label>
-        <input
-            type="text"
-            id="title"
-            name="title"
-            required
-        >
+            <div class="brand">
+                Smart<span>Desk</span>
+            </div>
 
-        <br><br>
+            <nav>
+                <a href="{{ url_for('home') }}">
+                    Dashboard
+                </a>
 
-        <!-- Ticket description -->
-        <label for="description">Description:</label>
-        <textarea
-            id="description"
-            name="description"
-            rows="5"
-            required
-        ></textarea>
+                <a href="{{ url_for('create_ticket') }}"
+                   class="active">
+                    + Create Ticket
+                </a>
+            </nav>
 
-        <br><br>
+            <!-- Logout uses POST -->
+            {% if session.get("user_id") %}
+                <form action="{{ url_for('logout') }}"
+                      method="POST">
 
-        <!-- Ticket priority -->
-        <label for="priority">Priority:</label>
-        <select id="priority" name="priority">
-            <option value="Low">Low</option>
-            <option value="Medium" selected>Medium</option>
-            <option value="High">High</option>
-        </select>
+                    <button type="submit"
+                            class="logout-btn">
+                        Logout
+                    </button>
 
-        <br><br>
+                </form>
+            {% endif %}
 
-        <!-- Submit the form -->
-        <button type="submit">Create Ticket</button>
+        </aside>
 
-    </form>
+        <!-- Main page content -->
+        <main class="main-content">
 
-    <br>
+            <header class="page-header">
+                <h1>Create New Ticket</h1>
+                <p>
+                    Submit a new IT support request.
+                </p>
+            </header>
 
-    <!-- Return to homepage -->
-    <a href="/">Back to Dashboard</a>
+            <!-- Ticket creation form -->
+            <section class="ticket-form-card">
+
+                <div class="form-heading">
+                    <h2>Ticket Information</h2>
+                    <p>
+                        Provide the details of your issue
+                        so the support team can assist you.
+                    </p>
+                </div>
+
+                <!-- Display Flask flash messages -->
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        {% for message in messages %}
+                            <p role="alert" class="form-hint">
+                                {{ message }}
+                            </p>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <form method="POST"
+                      class="ticket-form">
+
+                    <!-- Ticket title -->
+                    <div class="form-group">
+
+                        <label for="title">
+                            Ticket Title
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            id="title"
+                            name="title"
+                            placeholder="e.g. Unable to access company email"
+                            required>
+
+                        <p class="form-hint">
+                            Enter a short, descriptive title.
+                        </p>
+
+                    </div>
+
+                    <!-- Ticket description -->
+                    <div class="form-group">
+
+                        <label for="description">
+                            Description
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <textarea
+                            id="description"
+                            name="description"
+                            rows="6"
+                            placeholder="Describe the issue, any error messages, and what you have already tried..."
+                            required></textarea>
+
+                        <p class="form-hint">
+                            Include enough information to help
+                            the IT support team understand the issue.
+                        </p>
+
+                    </div>
+
+                    <!-- Ticket priority -->
+                    <div class="form-group">
+
+                        <label for="priority">
+                            Priority
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <select
+                            id="priority"
+                            name="priority"
+                            required>
+
+                            <option value="Low">
+                                Low
+                            </option>
+
+                            <option value="Medium" selected>
+                                Medium
+                            </option>
+
+                            <option value="High">
+                                High
+                            </option>
+
+                        </select>
+
+                        <p class="form-hint">
+                            Select the urgency of your request.
+                        </p>
+
+                    </div>
+
+                    <!-- Submit or cancel -->
+                    <div class="form-actions">
+
+                        <button type="submit"
+                                class="submit-btn">
+                            Create Ticket
+                        </button>
+
+                        <a href="{{ url_for('home') }}"
+                           class="cancel-btn">
+                            Cancel
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        </main>
+
+    </div>
 
 </body>
 </html>

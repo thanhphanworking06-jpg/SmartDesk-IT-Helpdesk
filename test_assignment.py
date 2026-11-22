@@ -1,144 +1,120 @@
+"""Isolated tests for SmartDesk ticket assignment permissions and changes."""
 
-from app import app
-from database import get_connection
+import sqlite3
 
-# Test ticket assignment
-TICKET_ID = 14
-SUPPORT_ID = 4
+import pytest
 
-# Find an existing Admin account
-connection = get_connection()
-
-admin = connection.execute("""
-    SELECT id, name
-    FROM users
-    WHERE role = 'Admin'
-    LIMIT 1
-""").fetchone()
-
-connection.close()
-
-if admin is None:
-    raise RuntimeError("No Admin account found.")
-
-# Create Flask test client
-app.config["TESTING"] = True
-client = app.test_client()
-
-# Simulate an authenticated Admin session
-with client.session_transaction() as sess:
-    sess["user_id"] = admin["id"]
-    sess["user_name"] = admin["name"]
-    sess["role"] = "Admin"
-
-# Assign ticket to IT Support
-response = client.post(
-    f"/tickets/{TICKET_ID}/assign",
-    data={"assigned_to": str(SUPPORT_ID)},
-    follow_redirects=False
-)
-
-print("HTTP Status:", response.status_code)
-
-# Verify assignment in database
-connection = get_connection()
-
-ticket = connection.execute("""
-    SELECT id, title, assigned_to
-    FROM tickets
-    WHERE id = ?
-""", (TICKET_ID,)).fetchone()
-
-connection.close()
-
-print("Ticket ID:", ticket["id"])
-print("Ticket Title:", ticket["title"])
-print("Assigned To:", ticket["assigned_to"])
-
-assert response.status_code == 302
-assert ticket["assigned_to"] == SUPPORT_ID
-
-print("PASS: Admin successfully assigned the ticket.")
+import app as app_module
 
 
-# Test 6: Regular User cannot assign tickets
+@pytest.fixture
+def assignment_env(tmp_path, monkeypatch):
+    """Create a temporary SQLite database; never modify helpdesk.db."""
+    db_path = tmp_path / "assignment_test.db"
 
-connection = get_connection()
+    def get_test_connection():
+        connection = sqlite3.connect(db_path)
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        return connection
 
-regular_user = connection.execute("""
-    SELECT id, name
-    FROM users
-    WHERE role = 'User'
-      AND password_hash IS NOT NULL
-    LIMIT 1
-""").fetchone()
+    connection = get_test_connection()
+    try:
+        connection.executescript("""
+            CREATE TABLE users (
+                id INTEGER PRIMARY KEY,
+                name TEXT NOT NULL,
+                role TEXT NOT NULL
+            );
+            CREATE TABLE tickets (
+                id INTEGER PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                assigned_to INTEGER,
+                FOREIGN KEY (user_id) REFERENCES users(id),
+                FOREIGN KEY (assigned_to) REFERENCES users(id)
+            );
+            CREATE TABLE ticket_activities (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ticket_id INTEGER NOT NULL,
+                user_id INTEGER NOT NULL,
+                action TEXT NOT NULL,
+                details TEXT NOT NULL
+            );
+            INSERT INTO users (id, name, role) VALUES
+                (1, 'Test Admin', 'Admin'),
+                (2, 'Test User', 'User'),
+                (4, 'IT Support Test', 'IT Support'),
+                (5, 'Second IT Support', 'IT Support');
+            INSERT INTO tickets (id, user_id, assigned_to)
+            VALUES (14, 2, NULL);
+        """)
+        connection.commit()
+    finally:
+        connection.close()
 
-connection.close()
+    # app.py imports get_connection directly, so patch that reference.
+    monkeypatch.setattr(app_module, "get_connection", get_test_connection)
+    monkeypatch.setitem(app_module.app.config, "TESTING", True)
 
-if regular_user is None:
-    raise RuntimeError("No regular test user found.")
+    def client_for(user_id, role):
+        client = app_module.app.test_client()
+        with client.session_transaction() as sess:
+            sess["user_id"] = user_id
+            sess["role"] = role
+        return client
 
-# Create a separate client for the regular user
-user_client = app.test_client()
-
-with user_client.session_transaction() as sess:
-    sess["user_id"] = regular_user["id"]
-    sess["user_name"] = regular_user["name"]
-    sess["role"] = "User"
-
-# Attempt to remove the assignment
-response = user_client.post(
-    f"/tickets/{TICKET_ID}/assign",
-    data={"assigned_to": ""},
-    follow_redirects=False
-)
-
-print("User HTTP Status:", response.status_code)
-
-# Check that the assignment remains unchanged
-connection = get_connection()
-
-ticket = connection.execute("""
-    SELECT assigned_to
-    FROM tickets
-    WHERE id = ?
-""", (TICKET_ID,)).fetchone()
-
-connection.close()
-
-print("Assigned To After User Attempt:", ticket["assigned_to"])
-
-assert response.status_code == 403
-assert ticket["assigned_to"] == SUPPORT_ID
-
-print("PASS: Regular User cannot assign tickets.")
+    return get_test_connection, client_for
 
 
-# Test 7: Admin can unassign a ticket
+def get_assignment(get_connection):
+    connection = get_connection()
+    try:
+        ticket = connection.execute(
+            "SELECT assigned_to FROM tickets WHERE id = ?", (14,)
+        ).fetchone()
+        assert ticket is not None
+        return ticket["assigned_to"]
+    finally:
+        connection.close()
 
-# Use the authenticated Admin test client
-response = client.post(
-    f"/tickets/{TICKET_ID}/assign",
-    data={"assigned_to": ""},
-    follow_redirects=False
-)
 
-print("Unassign HTTP Status:", response.status_code)
+def test_admin_can_assign_ticket(assignment_env):
+    get_connection, client_for = assignment_env
+    response = client_for(1, "Admin").post(
+        "/tickets/14/assign", data={"assigned_to": "4"}
+    )
+    assert response.status_code == 302
+    assert get_assignment(get_connection) == 4
 
-# Verify the assignment was removed
-connection = get_connection()
 
-ticket = connection.execute("""
-    SELECT id, assigned_to
-    FROM tickets
-    WHERE id = ?
-""", (TICKET_ID,)).fetchone()
+def test_regular_user_cannot_assign_ticket(assignment_env):
+    get_connection, client_for = assignment_env
+    admin_client = client_for(1, "Admin")
+    admin_client.post("/tickets/14/assign", data={"assigned_to": "4"})
+    response = client_for(2, "User").post(
+        "/tickets/14/assign", data={"assigned_to": ""}
+    )
+    assert response.status_code == 403
+    assert get_assignment(get_connection) == 4
 
-connection.close()
 
-print("Assigned To After Unassign:", ticket["assigned_to"])
+def test_admin_can_unassign_ticket(assignment_env):
+    get_connection, client_for = assignment_env
+    admin_client = client_for(1, "Admin")
+    admin_client.post("/tickets/14/assign", data={"assigned_to": "4"})
+    response = admin_client.post(
+        "/tickets/14/assign", data={"assigned_to": ""}
+    )
+    assert response.status_code == 302
+    assert get_assignment(get_connection) is None
 
-assert response.status_code == 302
-assert ticket["assigned_to"] is None
 
-print("PASS: Admin successfully unassigned the ticket.")
+def test_admin_can_reassign_ticket(assignment_env):
+    get_connection, client_for = assignment_env
+    admin_client = client_for(1, "Admin")
+    admin_client.post("/tickets/14/assign", data={"assigned_to": "4"})
+    response = admin_client.post(
+        "/tickets/14/assign", data={"assigned_to": "5"}
+    )
+    assert response.status_code == 302
+    assert get_assignment(get_connection) == 5

@@ -1,0 +1,424 @@
+/* ==========================================
+   SMARTDESK - GLOBAL LAYOUT
+   ========================================== */
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: #f4f7fb;
+    color: #172033;
+}
+
+.app-layout {
+    display: flex;
+    min-height: 100vh;
+}
+
+.sidebar {
+    width: 245px;
+    flex-shrink: 0;
+    background: #111827;
+    color: #ffffff;
+    padding: 28px 18px;
+}
+
+.brand {
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 35px;
+}
+
+.brand span {
+    color: #60a5fa;
+}
+
+.sidebar nav a {
+    display: block;
+    padding: 12px 14px;
+    color: #cbd5e1;
+    text-decoration: none;
+    border-radius: 10px;
+    margin-bottom: 8px;
+}
+
+.sidebar nav a:hover,
+.sidebar nav a.active {
+    background: #1e293b;
+    color: #ffffff;
+}
+
+.main-content {
+    flex: 1;
+    min-width: 0;
+    padding: 36px;
+}
+
+/* ==========================================
+   SHARED BUTTONS & CONTROLS
+   ========================================== */
+
+button,
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 11px 18px;
+    border: 1px solid transparent;
+    border-radius: 10px;
+    background: #2563eb;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease,
+                box-shadow 0.2s ease,
+                transform 0.2s ease;
+}
+
+button:hover,
+.btn:hover {
+    background: #1d4ed8;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+    transform: translateY(-1px);
+}
+
+button:active,
+.btn:active {
+    transform: translateY(0);
+}
+
+button:focus-visible,
+.btn:focus-visible,
+a:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 2px;
+}
+
+/* Sidebar logout button */
+.sidebar .logout-btn {
+    width: 100%;
+    margin-top: 24px;
+    padding: 12px 14px;
+    justify-content: flex-start;
+    background: #1f2937;
+    border: 1px solid #374151;
+    color: #e2e8f0;
+    text-align: left;
+}
+
+.sidebar .logout-btn:hover {
+    background: #374151;
+    box-shadow: none;
+}
+
+/* Secondary action links */
+.filter-actions .back-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 10px 16px;
+    background: #eff6ff;
+    color: #2563eb;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.filter-actions .back-link:hover {
+    background: #dbeafe;
+}
+
+/* View and Edit ticket links */
+.table-actions .action-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 12px;
+    border-radius: 8px;
+    background: #eff6ff;
+    color: #2563eb;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.table-actions .action-link:hover {
+    background: #dbeafe;
+    text-decoration: none;
+}
+
+/* Delete button */
+.table-actions .delete-btn {
+    padding: 7px 12px;
+    background: #fee2e2;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    color: #b91c1c;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.table-actions .delete-btn:hover {
+    background: #fecaca;
+    box-shadow: none;
+}
+
+/* New ticket button */
+.section-heading .btn {
+    background: #2563eb;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+/* Search/filter card and ticket table card */
+.main-content .card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.035);
+}
+
+/* Ticket status and priority badges */
+.ticket-table .badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.ticket-table .status-open,
+.ticket-table .priority-medium {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+.ticket-table .status-in-progress {
+    background: #dbeafe;
+    color: #1d4ed8;
+}
+
+.ticket-table .status-resolved,
+.ticket-table .priority-low {
+    background: #dcfce7;
+    color: #166534;
+}
+
+.ticket-table .priority-high {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+/* ==========================================
+   NATIVE FORM CONTROLS
+   ========================================== */
+
+.filter-group select,
+.filter-group input:not([type="hidden"]) {
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 40px 11px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background-color: #ffffff;
+    color: #172033;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: border-color 0.2s ease,
+                box-shadow 0.2s ease;
+}
+
+/* Style closed native selects; opened menus are OS-controlled. */
+.filter-group select {
+    appearance: none;
+    -webkit-appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364758b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    background-size: 16px;
+    cursor: pointer;
+}
+
+.filter-group select:hover,
+.filter-group input:not([type="hidden"]):hover {
+    border-color: #94a3b8;
+}
+
+.filter-group select:focus,
+.filter-group input:not([type="hidden"]):focus {
+    outline: none;
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.filter-group select option {
+    background-color: #ffffff;
+    color: #172033;
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 14px;
+}
+
+/* ==========================================
+   SHARED CUSTOM DROPDOWNS
+   Use with custom-select HTML + JavaScript.
+   ========================================== */
+
+.custom-select {
+    position: relative;
+    width: 100%;
+}
+
+.custom-select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 11px 14px;
+    background: #ffffff;
+    color: #172033;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: none;
+    transform: none;
+}
+
+.custom-select-trigger:hover {
+    background: #ffffff;
+    border-color: #94a3b8;
+    box-shadow: none;
+    transform: none;
+}
+
+.custom-select.open .custom-select-trigger {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+.select-arrow {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 8px;
+    height: 8px;
+    border-right: 2px solid #64748b;
+    border-bottom: 2px solid #64748b;
+    transform: rotate(45deg);
+    transition: transform 0.2s ease;
+}
+
+.custom-select.open .select-arrow {
+    transform: rotate(225deg);
+}
+
+.custom-select-menu {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    z-index: 100;
+    padding: 6px;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    box-shadow: 0 12px 30px rgba(15, 23, 42, 0.12);
+    max-height: 250px;
+    overflow-y: auto;
+}
+
+.custom-select.open .custom-select-menu {
+    display: block;
+}
+
+.custom-select-menu button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 11px 12px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: #334155;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    box-shadow: none;
+    transform: none;
+}
+
+.custom-select-menu button:hover,
+.custom-select-menu button:focus-visible {
+    background: #eff6ff;
+    color: #2563eb;
+    box-shadow: none;
+    transform: none;
+}
+
+.custom-select-menu button.selected {
+    background: #eff6ff;
+    color: #2563eb;
+    font-weight: 700;
+}
+
+.custom-select-menu button.selected::after {
+    content: "✓";
+    font-weight: 700;
+}
+
+.custom-select-trigger:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 2px;
+}
+
+/* ==========================================
+   RESPONSIVE ADJUSTMENTS
+   ========================================== */
+
+@media (max-width: 768px) {
+    .app-layout {
+        flex-direction: column;
+    }
+
+    .sidebar {
+        width: 100%;
+    }
+
+    .main-content {
+        padding: 20px;
+    }
+}
+
+@media (max-width: 600px) {
+    .filter-actions {
+        flex-wrap: wrap;
+    }
+
+    .main-content .card {
+        padding: 16px;
+    }
+}

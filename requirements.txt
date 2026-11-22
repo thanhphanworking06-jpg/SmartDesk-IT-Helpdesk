@@ -1,0 +1,5 @@
+# SmartDesk web application
+Flask>=3.1,<4.0
+
+# Automated testing
+pytest>=8.0,<10.0

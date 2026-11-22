@@ -1,33 +1,37 @@
+"""SQLite database connection, schema creation, and safe migrations for SmartDesk."""
 
 import sqlite3
+from pathlib import Path
 
-# Database filename
+# Keep this filename unchanged for compatibility with the existing application.
 DB_NAME = "helpdesk.db"
 
 
-# Connect to SQLite database
 def get_connection():
-    # Open the database or create it if it does not exist
+    """Return a SQLite connection with named columns and foreign keys enabled."""
     connection = sqlite3.connect(DB_NAME)
-
-    # Allow accessing columns by name
     connection.row_factory = sqlite3.Row
-
-    # Enable foreign key constraints
     connection.execute("PRAGMA foreign_keys = ON")
-
     return connection
 
 
-# Create database tables and apply migrations
+def _get_columns(connection, table_name):
+    """Read existing column names for a known application table."""
+    return {
+        row["name"]
+        for row in connection.execute(f"PRAGMA table_info({table_name})")
+    }
+
+
 def init_db():
+    """Create missing tables and apply backward-compatible schema migrations.
+
+    Existing users, tickets, comments, and activities are preserved.
+    """
     connection = get_connection()
-
     try:
-        cursor = connection.cursor()
-
-        # Table 1: Users
-        cursor.execute("""
+        # Users and authentication roles.
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS users (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 name TEXT NOT NULL,
@@ -36,34 +40,16 @@ def init_db():
                 role TEXT NOT NULL DEFAULT 'User'
             )
         """)
-
-        # Check existing columns in the users table
-        cursor.execute("PRAGMA table_info(users)")
-        user_columns = [
-            column["name"] for column in cursor.fetchall()
-        ]
-
-        # Add password_hash column if missing
+        user_columns = _get_columns(connection, "users")
         if "password_hash" not in user_columns:
-            cursor.execute("""
-                ALTER TABLE users
-                ADD COLUMN password_hash TEXT
-            """)
-
-        # Add role column if missing
+            connection.execute("ALTER TABLE users ADD COLUMN password_hash TEXT")
         if "role" not in user_columns:
-            cursor.execute("""
-                ALTER TABLE users
-                ADD COLUMN role TEXT NOT NULL DEFAULT 'User'
-            """)
+            connection.execute(
+                "ALTER TABLE users ADD COLUMN role TEXT NOT NULL DEFAULT 'User'"
+            )
 
-        # Supported user roles:
-        # User       - Creates and tracks own tickets
-        # Admin      - Manages all tickets and assignments
-        # IT Support - Works on assigned tickets
-
-        # Table 2: Tickets
-        cursor.execute("""
+        # Tickets can optionally be assigned to an IT Support user.
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS tickets (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 title TEXT NOT NULL,
@@ -77,54 +63,26 @@ def init_db():
                 FOREIGN KEY (assigned_to) REFERENCES users(id)
             )
         """)
-
-        # Check existing columns in the tickets table
-        cursor.execute("PRAGMA table_info(tickets)")
-        ticket_columns = [
-            column["name"] for column in cursor.fetchall()
-        ]
-
-        # Add assigned_to column for existing databases
-        if "assigned_to" not in ticket_columns:
-            cursor.execute("""
-                ALTER TABLE tickets
-                ADD COLUMN assigned_to INTEGER
-                REFERENCES users(id)
-            """)
-
-            print(
-                "Migration completed: "
-                "assigned_to column added."
+        if "assigned_to" not in _get_columns(connection, "tickets"):
+            connection.execute(
+                "ALTER TABLE tickets ADD COLUMN assigned_to INTEGER REFERENCES users(id)"
             )
 
-        # Table 3: Comments
-        # Store messages related to support tickets
-        cursor.execute("""
+        # Comments are deleted automatically when their ticket is deleted.
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS comments (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 ticket_id INTEGER NOT NULL,
                 user_id INTEGER NOT NULL,
                 content TEXT NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (ticket_id)
-                    REFERENCES tickets(id) ON DELETE CASCADE,
-                FOREIGN KEY (user_id)
-                    REFERENCES users(id)
+                FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id)
             )
         """)
 
-        # Index for faster comment retrieval by ticket
-        cursor.execute("""
-            CREATE INDEX IF NOT EXISTS idx_comments_ticket_id
-            ON comments(ticket_id)
-        """)
-
-        print("Comments table initialized successfully!")
-
-
-        # Table 4: Ticket Activity History
-        # Store important ticket actions and changes
-        cursor.execute("""
+        # Activity history records ticket actions and status changes.
+        connection.execute("""
             CREATE TABLE IF NOT EXISTS ticket_activities (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 ticket_id INTEGER NOT NULL,
@@ -132,50 +90,37 @@ def init_db():
                 action TEXT NOT NULL,
                 details TEXT NOT NULL,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (ticket_id)
-                    REFERENCES tickets(id) ON DELETE CASCADE,
-                FOREIGN KEY (user_id)
-                    REFERENCES users(id)
+                FOREIGN KEY (ticket_id) REFERENCES tickets(id) ON DELETE CASCADE,
+                FOREIGN KEY (user_id) REFERENCES users(id)
             )
         """)
 
-        # Index for faster activity history retrieval
-        cursor.execute("""
+        # Indexes for dashboard filters, assignments, and ticket history.
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_tickets_user_id
+            ON tickets(user_id)
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_tickets_assigned_to
+            ON tickets(assigned_to)
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_comments_ticket_id
+            ON comments(ticket_id)
+        """)
+        connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_activities_ticket_id
             ON ticket_activities(ticket_id)
         """)
 
-        print("Ticket activity history table initialized successfully!")
-
-        # Add a demo user for testing
-        # INSERT OR IGNORE prevents duplicate demo users
-        cursor.execute("""
-            INSERT OR IGNORE INTO users (
-                id, name, email, role
-            )
-            VALUES (
-                1, 'Demo User', 'demo@example.com', 'User'
-            )
-        """)
-
-        # Sample tickets are not created automatically.
-        # New tickets must be created through the website.
-
-        # Save all database changes
         connection.commit()
-
-        print("Database initialized successfully!")
-
+        print("SmartDesk database initialized successfully.")
     except sqlite3.Error:
-        # Roll back changes if a database error occurs
         connection.rollback()
         raise
-
     finally:
-        # Always close the database connection
         connection.close()
 
 
-# Run database setup
 if __name__ == "__main__":
     init_db()

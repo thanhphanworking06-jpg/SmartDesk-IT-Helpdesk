@@ -6,55 +6,265 @@
     <meta charset="UTF-8">
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
+
     <title>Login - SmartDesk</title>
+
+    <!-- Shared SmartDesk stylesheet -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* Login page layout */
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+            background: #f4f7fb;
+        }
+
+        /* Application branding */
+        .auth-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+
+        .auth-logo {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 48px;
+            height: 48px;
+            background: #111827;
+            color: #60a5fa;
+            border-radius: 13px;
+            font-size: 23px;
+            font-weight: 800;
+        }
+
+        .auth-brand-name {
+            font-size: 28px;
+            font-weight: 800;
+            color: #172033;
+        }
+
+        .auth-brand-name span {
+            color: #2563eb;
+        }
+
+        /* Login card */
+        .auth-card {
+            width: 100%;
+            max-width: 430px;
+            padding: 36px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            box-shadow: 0 12px 36px rgba(15, 23, 42, 0.06);
+        }
+
+        .auth-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .auth-header h1 {
+            margin: 0 0 8px;
+            font-size: 27px;
+            color: #172033;
+        }
+
+        .auth-header p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* Form fields */
+        .auth-form-group {
+            margin-bottom: 20px;
+        }
+
+        .auth-form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .auth-form-group input {
+            width: 100%;
+            padding: 13px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #172033;
+            font-family: inherit;
+            font-size: 14px;
+            transition: border-color 0.2s ease,
+                        box-shadow 0.2s ease;
+        }
+
+        .auth-form-group input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        /* Sign in button */
+        .auth-submit {
+            width: 100%;
+            padding: 13px;
+            margin-top: 6px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        /* Registration and navigation links */
+        .auth-footer {
+            margin-top: 24px;
+            text-align: center;
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        .auth-footer a,
+        .auth-back a {
+            color: #2563eb;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover,
+        .auth-back a:hover {
+            text-decoration: underline;
+        }
+
+        .auth-back {
+            margin-top: 22px;
+            font-size: 13px;
+        }
+
+        /* Mobile layout */
+        @media (max-width: 480px) {
+            .auth-card {
+                padding: 24px;
+            }
+
+            .auth-header h1 {
+                font-size: 24px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-    <!-- Website heading -->
-    <h1>SmartDesk</h1>
-    <h2>Login to Your Account</h2>
+    <!-- Authentication page container -->
+    <main class="auth-page">
 
-    <!-- Login form -->
-    <form method="POST">
+        <!-- SmartDesk branding -->
+        <div class="auth-brand">
 
-        <!-- Email address -->
-        <label for="email">Email Address:</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            required
-        >
+            <div class="auth-logo">
+                S
+            </div>
 
-        <br><br>
+            <div class="auth-brand-name">
+                Smart<span>Desk</span>
+            </div>
 
-        <!-- Password -->
-        <label for="password">Password:</label>
-        <input
-            type="password"
-            id="password"
-            name="password"
-            required
-        >
+        </div>
 
-        <br><br>
+        <!-- Login form card -->
+        <section class="auth-card">
 
-        <!-- Submit login form -->
-        <button type="submit">Login</button>
+            <!-- Page heading -->
+            <div class="auth-header">
+                <h1>Welcome Back</h1>
 
-    </form>
+                <p>
+                    Sign in to manage your support tickets.
+                </p>
+            </div>
 
-    <br>
+            <!--
+                Login form:
+                POST sends credentials to the Flask login route.
+                Field names must match app.py.
+            -->
+            <form method="POST"
+                  action="{{ url_for('login') }}">
 
-    <!-- Registration page -->
-    <p>
-        Don't have an account?
-        <a href="{{ url_for('register') }}">Register</a>
-    </p>
+                <!-- Email address -->
+                <div class="auth-form-group">
 
-    <!-- Return to dashboard -->
-    <a href="{{ url_for('home') }}">Back to Dashboard</a>
+                    <label for="email">
+                        Email Address
+                    </label>
+
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email address"
+                        autocomplete="username"
+                        required>
+
+                </div>
+
+                <!-- Password -->
+                <div class="auth-form-group">
+
+                    <label for="password">
+                        Password
+                    </label>
+
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required>
+
+                </div>
+
+                <!-- Submit credentials -->
+                <button type="submit"
+                        class="auth-submit">
+                    Sign In
+                </button>
+
+            </form>
+
+            <!-- Registration navigation -->
+            <div class="auth-footer">
+                Don't have an account?
+
+                <a href="{{ url_for('register') }}">
+                    Create an account
+                </a>
+            </div>
+
+        </section>
+
+        <!-- Return to dashboard -->
+        <div class="auth-back">
+
+            <a href="{{ url_for('home') }}">
+                &larr; Back to Dashboard
+            </a>
+
+        </div>
+
+    </main>
 
 </body>
 </html>

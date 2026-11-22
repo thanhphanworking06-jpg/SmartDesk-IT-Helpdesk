@@ -6,78 +6,441 @@
     <meta charset="UTF-8">
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
+
     <title>Edit Ticket - SmartDesk</title>
+
+    <!-- Shared SmartDesk stylesheet -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* ==========================================
+           EDIT TICKET PAGE - SMARTDESK
+           ========================================== */
+
+        /* Main content */
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 36px;
+            background: #f4f7fb;
+        }
+
+        .page-header {
+            margin-bottom: 28px;
+        }
+
+        .page-header h1 {
+            margin: 0 0 8px;
+            color: #172033;
+            font-size: 30px;
+            font-weight: 800;
+        }
+
+        .page-header p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        /* Ticket editing card */
+        .ticket-form-card {
+            width: 100%;
+            max-width: 760px;
+            padding: 32px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+            box-sizing: border-box;
+        }
+
+        .form-heading {
+            margin-bottom: 28px;
+        }
+
+        .form-heading h2 {
+            margin: 0 0 8px;
+            color: #172033;
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .form-heading p {
+            margin: 0;
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        /* Form layout */
+        .ticket-form {
+            display: flex;
+            flex-direction: column;
+            gap: 24px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #334155;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .required-mark {
+            color: #ef4444;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            display: block;
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #172033;
+            font-family: inherit;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .form-group textarea {
+            min-height: 150px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+
+        .form-hint {
+            margin: 7px 0 0;
+            color: #64748b;
+            font-size: 12px;
+        }
+
+        /* Display priority and status side by side */
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        /* Action buttons */
+        .form-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding-top: 8px;
+        }
+
+        .save-btn {
+            padding: 12px 22px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .save-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .cancel-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 12px 22px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #475569;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .cancel-btn:hover {
+            background: #f8fafc;
+        }
+
+        /* Flash messages */
+        .form-alert {
+            margin-bottom: 22px;
+            padding: 12px 14px;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            background: #fef2f2;
+            color: #b91c1c;
+            font-size: 13px;
+        }
+
+        /* Responsive layout */
+        @media (max-width: 768px) {
+            .main-content {
+                padding: 20px;
+            }
+
+            .ticket-form-card {
+                padding: 22px;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .form-actions {
+                flex-wrap: wrap;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-    <!-- Website heading -->
-    <h1>SmartDesk</h1>
-    <h2>Edit Ticket #{{ ticket.id }}</h2>
+    <!-- Main SmartDesk layout -->
+    <div class="app-layout">
 
-    <!-- Form for updating ticket information -->
-    <form method="POST">
+        <!-- Sidebar navigation -->
+        <aside class="sidebar">
 
-        <!-- Ticket title -->
-        <label for="title">Ticket Title:</label>
-        <input
-            type="text"
-            id="title"
-            name="title"
-            value="{{ ticket.title }}"
-            required
-        >
+            <div class="brand">
+                Smart<span>Desk</span>
+            </div>
 
-        <br><br>
+            <nav>
+                <a href="{{ url_for('home') }}">
+                    Dashboard
+                </a>
 
-        <!-- Ticket description -->
-        <label for="description">Description:</label>
-        <textarea
-            id="description"
-            name="description"
-            rows="5"
-            required
-        >{{ ticket.description }}</textarea>
+                <a href="{{ url_for('create_ticket') }}">
+                    + Create Ticket
+                </a>
+            </nav>
 
-        <br><br>
+            <!-- Logout uses POST -->
+            {% if session.get("user_id") %}
+                <form action="{{ url_for('logout') }}"
+                      method="POST">
 
-        <!-- Ticket priority -->
-        <label for="priority">Priority:</label>
-        <select id="priority" name="priority">
-            {% for option in ["Low", "Medium", "High"] %}
-            <option value="{{ option }}"
-                {% if ticket.priority == option %}selected{% endif %}>
-                {{ option }}
-            </option>
-            {% endfor %}
-        </select>
+                    <button type="submit"
+                            class="logout-btn">
+                        Logout
+                    </button>
 
-        <br><br>
+                </form>
+            {% endif %}
 
-        <!-- Ticket status -->
-        <label for="status">Status:</label>
-        <select id="status" name="status">
-            {% for option in ["Open", "In Progress", "Resolved"] %}
-            <option value="{{ option }}"
-                {% if ticket.status == option %}selected{% endif %}>
-                {{ option }}
-            </option>
-            {% endfor %}
-        </select>
+        </aside>
 
-        <br><br>
+        <!-- Main content -->
+        <main class="main-content">
 
-        <!-- Save changes -->
-        <button type="submit">Save Changes</button>
+            <!-- Page heading -->
+            <header class="page-header">
 
-    </form>
+                <h1>Edit Ticket #{{ ticket.id }}</h1>
 
-    <br>
+                <p>
+                    Update the details and status
+                    of this support ticket.
+                </p>
 
-    <!-- Return to ticket details -->
-    <a href="{{ url_for('ticket_detail', ticket_id=ticket.id) }}">
-        Cancel
-    </a>
+            </header>
+
+            <!-- Ticket editing form card -->
+            <section class="ticket-form-card">
+
+                <div class="form-heading">
+
+                    <h2>Ticket Information</h2>
+
+                    <p>
+                        Review and update the information below.
+                        Changes will be saved when you submit the form.
+                    </p>
+
+                </div>
+
+                <!-- Display Flask flash messages -->
+                {% with messages = get_flashed_messages() %}
+                    {% if messages %}
+                        {% for message in messages %}
+                            <div class="form-alert" role="alert">
+                                {{ message }}
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+
+                <!-- Update ticket using POST -->
+                <form method="POST"
+                      class="ticket-form">
+
+                    <!-- Ticket title -->
+                    <div class="form-group">
+
+                        <label for="title">
+                            Ticket Title
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <input
+                            type="text"
+                            id="title"
+                            name="title"
+                            value="{{ ticket.title }}"
+                            required>
+
+                        <p class="form-hint">
+                            Use a short, descriptive title.
+                        </p>
+
+                    </div>
+
+                    <!-- Ticket description -->
+                    <div class="form-group">
+
+                        <label for="description">
+                            Description
+                            <span class="required-mark">*</span>
+                        </label>
+
+                        <textarea
+                            id="description"
+                            name="description"
+                            rows="6"
+                            required>{{ ticket.description }}</textarea>
+
+                        <p class="form-hint">
+                            Describe the issue and any relevant details.
+                        </p>
+
+                    </div>
+
+                    <!-- Priority and status -->
+                    <div class="form-row">
+
+                        <!-- Ticket priority -->
+                        <div class="form-group">
+
+                            <label for="priority">
+                                Priority
+                            </label>
+                                <!-- Custom Priority Dropdown -->
+                                <div class="custom-select" data-select>
+                                    <input
+                                        type="hidden"
+                                        name="priority"
+                                        value="{{ ticket.priority }}"
+                                    >
+
+                                    <button
+                                        type="button"
+                                        class="custom-select-trigger"
+                                        aria-expanded="false"
+                                        aria-haspopup="listbox"
+                                    >
+                                        <span class="custom-select-value">
+                                            {{ ticket.priority }}
+                                        </span>
+                                        <span class="select-arrow"></span>
+                                    </button>
+
+                                    <div class="custom-select-menu" role="listbox">
+                                        <button type="button" role="option" data-value="Low">
+                                            Low
+                                        </button>
+
+                                        <button type="button" role="option" data-value="Medium">
+                                            Medium
+                                        </button>
+
+                                        <button type="button" role="option" data-value="High">
+                                            High
+                                        </button>
+                                    </div>
+                                </div>
+
+
+                        </div>
+                            <!-- Custom Status Dropdown -->
+                            <div class="custom-select" data-select>
+                                <input
+                                    type="hidden"
+                                    name="status"
+                                    value="{{ ticket.status }}"
+                                >
+
+                                <button
+                                    type="button"
+                                    class="custom-select-trigger"
+                                    aria-expanded="false"
+                                    aria-haspopup="listbox"
+                                >
+                                    <span class="custom-select-value">
+                                        {{ ticket.status }}
+                                    </span>
+                                    <span class="select-arrow"></span>
+                                </button>
+
+                                <div class="custom-select-menu" role="listbox">
+                                    <button type="button" role="option" data-value="Open">
+                                        Open
+                                    </button>
+
+                                    <button type="button" role="option" data-value="In Progress">
+                                        In Progress
+                                    </button>
+
+                                    <button type="button" role="option" data-value="Resolved">
+                                        Resolved
+                                    </button>
+                                </div>
+                            </div>
+
+
+                        </div>
+
+                    </div>
+
+                    <!-- Save or cancel -->
+                    <div class="form-actions">
+
+                        <button type="submit"
+                                class="save-btn">
+                            Save Changes
+                        </button>
+
+                        <a href="{{ url_for('ticket_detail', ticket_id=ticket.id) }}"
+                           class="cancel-btn">
+                            Cancel
+                        </a>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- Shared SmartDesk custom dropdown controller -->
+    <script src="{{ url_for('static', filename='dropdown.js') }}"></script>
 
 </body>
 </html>

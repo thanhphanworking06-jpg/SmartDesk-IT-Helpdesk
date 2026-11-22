@@ -35,12 +35,13 @@ def login_required(view_function):
         # Check whether the user still exists in the database
         connection = get_connection()
 
-        user = connection.execute(
-            "SELECT id FROM users WHERE id = ?",
-            (session["user_id"],)
-        ).fetchone()
-
-        connection.close()
+        try:
+            user = connection.execute(
+                "SELECT id FROM users WHERE id = ?",
+                (session["user_id"],)
+            ).fetchone()
+        finally:
+            connection.close()
 
         # Clear invalid sessions
         if user is None:
@@ -51,8 +52,6 @@ def login_required(view_function):
         return view_function(*args, **kwargs)
 
     return wrapper
-
-
 
 # Display the ticket dashboard
 @app.route("/")
@@ -165,28 +164,24 @@ def create_ticket():
         connection = get_connection()
 
         # Save the new ticket with its actual owner
-        connection.execute("""
-            INSERT INTO tickets
-            (title, description, status, priority, user_id)
-            VALUES (?, ?, ?, ?, ?)
-        """, (
-            title,
-            description,
-            "Open",
-            priority,
-            user_id
-        ))
-
-        # Save changes and close connection
-        connection.commit()
-        connection.close()
+        try:
+            connection.execute("""
+                INSERT INTO tickets
+                (title, description, status, priority, user_id)
+                VALUES (?, ?, ?, ?, ?)
+            """, (title, description, "Open", priority, user_id))
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
+        finally:
+            connection.close()
 
         # Return to the dashboard
         return redirect(url_for("home"))
 
     # Show the form when using GET
     return render_template("create_ticket.html")
-
 
 # Display details of a single ticket
 @app.route("/tickets/<int:ticket_id>")
@@ -290,8 +285,6 @@ def ticket_detail(ticket_id):
         activities=activities
     )
 
-
-
 @app.route("/tickets/<int:ticket_id>/comments", methods=["POST"])
 @login_required
 def add_comment(ticket_id):
@@ -356,8 +349,6 @@ def add_comment(ticket_id):
         connection.close()
 
     return redirect(url_for("ticket_detail", ticket_id=ticket_id))
-
-
 
 # Update ticket status: only Admin or assigned IT Support
 @app.route("/tickets/<int:ticket_id>/status", methods=["POST"])
@@ -455,7 +446,6 @@ def update_ticket_status(ticket_id):
     return redirect(
         url_for("ticket_detail", ticket_id=ticket_id)
     )
-
 
 @app.route("/tickets/<int:ticket_id>/assign", methods=["POST"])
 @login_required
@@ -564,102 +554,81 @@ def assign_ticket(ticket_id):
 
     return redirect(url_for("ticket_detail", ticket_id=ticket_id))
 
-
-
-# Display and process the Edit Ticket form
+# Edit ticket details (owner or Admin only)
 @app.route("/ticket/<int:ticket_id>/edit", methods=["GET", "POST"])
 @login_required
 def edit_ticket(ticket_id):
-
-    # Get the currently logged-in user's ID
     user_id = session["user_id"]
-
-    # Connect to SQLite
     connection = get_connection()
+    try:
+        ticket = connection.execute(
+            "SELECT * FROM tickets WHERE id = ?", (ticket_id,)
+        ).fetchone()
+        if ticket is None:
+            abort(404)
 
-    # Find the ticket
-    ticket = connection.execute(
-        "SELECT * FROM tickets WHERE id = ?",
-        (ticket_id,)
-    ).fetchone()
+        user = connection.execute(
+            "SELECT role FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+        if user is None:
+            session.clear()
+            return redirect(url_for("login"))
+        if ticket["user_id"] != user_id and user["role"] != "Admin":
+            abort(403)
 
-    # Handle ticket not found
-    if ticket is None:
+        if request.method == "POST":
+            title = request.form.get("title", "").strip()
+            description = request.form.get("description", "").strip()
+            priority = request.form.get("priority", "").strip()
+            status = request.form.get("status", "").strip()
+
+            if not title or not description:
+                abort(400, description="Title and description are required.")
+            if priority not in ("Low", "Medium", "High"):
+                abort(400, description="Invalid priority.")
+            if status not in ("Open", "In Progress", "Resolved"):
+                abort(400, description="Invalid status.")
+
+            # Only write when something actually changed.
+            changes = []
+            for field, new_value in (
+                ("title", title),
+                ("description", description),
+                ("priority", priority),
+                ("status", status),
+            ):
+                if ticket[field] != new_value:
+                    if field == "description":
+                        changes.append("Description updated")
+                    else:
+                        changes.append(
+                            f"{field.capitalize()} changed from "
+                            f"{ticket[field]} to {new_value}"
+                        )
+
+            if changes:
+                connection.execute("""
+                    UPDATE tickets
+                    SET title = ?, description = ?, priority = ?, status = ?
+                    WHERE id = ?
+                """, (title, description, priority, status, ticket_id))
+
+                # Record the edit in the existing audit trail.
+                connection.execute("""
+                    INSERT INTO ticket_activities
+                    (ticket_id, user_id, action, details)
+                    VALUES (?, ?, ?, ?)
+                """, (ticket_id, user_id, "ticket_edited", "; ".join(changes)))
+                connection.commit()
+
+            return redirect(url_for("ticket_detail", ticket_id=ticket_id))
+
+        return render_template("edit_ticket.html", ticket=ticket)
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
         connection.close()
-        return "Ticket not found", 404
-
-    # Get the logged-in user's role
-    user = connection.execute("""
-        SELECT role
-        FROM users
-        WHERE id = ?
-    """, (user_id,)).fetchone()
-
-    # Handle invalid user session
-    if user is None:
-        connection.close()
-        session.clear()
-        return redirect(url_for("login"))
-
-    # Check ticket ownership and admin permission
-    if ticket["user_id"] != user_id and user["role"] != "Admin":
-        connection.close()
-        abort(403)
-
-    # Process the submitted form
-    if request.method == "POST":
-
-        # Get updated information
-        title = request.form.get("title", "").strip()
-        description = request.form.get("description", "").strip()
-        priority = request.form.get("priority", "")
-        status = request.form.get("status", "")
-
-        # Validate form data
-        if not title or not description:
-            connection.close()
-            return "Title and description are required.", 400
-
-        if priority not in ["Low", "Medium", "High"]:
-            connection.close()
-            return "Invalid priority.", 400
-
-        if status not in ["Open", "In Progress", "Resolved"]:
-            connection.close()
-            return "Invalid status.", 400
-
-        # Update the ticket in SQLite
-        connection.execute("""
-            UPDATE tickets
-            SET title = ?,
-                description = ?,
-                priority = ?,
-                status = ?
-            WHERE id = ?
-        """, (
-            title,
-            description,
-            priority,
-            status,
-            ticket_id
-        ))
-
-        # Save changes
-        connection.commit()
-        connection.close()
-
-        # Redirect to the updated ticket details
-        return redirect(
-            url_for("ticket_detail", ticket_id=ticket_id)
-        )
-
-    # Show the form with existing ticket data
-    connection.close()
-
-    return render_template(
-        "edit_ticket.html",
-        ticket=ticket
-    )
 
 # Delete a ticket
 @app.route("/tickets/<int:ticket_id>/delete", methods=["POST"])
@@ -763,6 +732,7 @@ def register():
 
         except sqlite3.IntegrityError:
             # Handle duplicate email addresses
+            connection.rollback()
             return "This email is already registered.", 409
 
         finally:
@@ -770,7 +740,7 @@ def register():
             connection.close()
 
         # Show success message
-        return "Registration successful! Login will be added next."
+        return redirect(url_for("login"))
 
     # Display the registration form
     return render_template("register.html")
@@ -839,4 +809,4 @@ def logout():
 # Start Flask application
 if __name__ == "__main__":
     init_db()
-    app.run(debug=True)
+    app.run(debug=os.environ.get("FLASK_DEBUG") == "1")

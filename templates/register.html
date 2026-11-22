@@ -7,76 +7,301 @@
     <meta name="viewport"
           content="width=device-width, initial-scale=1.0">
 
-    <title>Register - SmartDesk</title>
+    <title>Create Account - SmartDesk</title>
+
+    <!-- Shared SmartDesk stylesheet -->
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+
+    <style>
+        /* ==========================================
+           REGISTER PAGE - SMARTDESK
+           ========================================== */
+
+        .auth-page {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 32px 16px;
+            background: #f4f7fb;
+        }
+
+        .auth-card {
+            width: 100%;
+            max-width: 440px;
+            padding: 36px;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            box-shadow: 0 12px 40px rgba(15, 23, 42, 0.07);
+        }
+
+        .auth-brand {
+            margin-bottom: 28px;
+            color: #172033;
+            font-size: 28px;
+            font-weight: 800;
+            text-align: center;
+            letter-spacing: -0.7px;
+        }
+
+        .auth-brand span {
+            color: #2563eb;
+        }
+
+        .auth-header {
+            margin-bottom: 28px;
+            text-align: center;
+        }
+
+        .auth-header h1 {
+            margin: 0 0 8px;
+            color: #172033;
+            font-size: 24px;
+            font-weight: 700;
+        }
+
+        .auth-header p {
+            margin: 0;
+            color: #64748b;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* Registration form */
+
+        .auth-form {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .auth-field label {
+            display: block;
+            margin-bottom: 7px;
+            color: #334155;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .auth-field input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #172033;
+            font-family: inherit;
+            font-size: 14px;
+            box-sizing: border-box;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .auth-field input:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+
+        .auth-field input::placeholder {
+            color: #94a3b8;
+        }
+
+        /* Primary registration button */
+
+        .auth-submit {
+            width: 100%;
+            margin-top: 8px;
+            padding: 13px 16px;
+            border: none;
+            border-radius: 10px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .auth-submit:hover {
+            background: #1d4ed8;
+        }
+
+        /* Navigation links */
+
+        .auth-footer {
+            margin-top: 24px;
+            text-align: center;
+        }
+
+        .auth-footer p {
+            margin: 0 0 14px;
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        .auth-footer a {
+            color: #2563eb;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .auth-footer a:hover {
+            text-decoration: underline;
+        }
+
+        .back-link-auth {
+            display: inline-block;
+            font-size: 13px;
+        }
+
+        /* Flask flash messages */
+
+        .auth-alert {
+            margin-bottom: 20px;
+            padding: 12px 14px;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            background: #fef2f2;
+            color: #b91c1c;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        @media (max-width: 480px) {
+            .auth-card {
+                padding: 26px 22px;
+            }
+        }
+    </style>
 </head>
 
 <body>
 
-    <!-- Website heading -->
-    <h1>SmartDesk</h1>
-    <h2>Create Your Account</h2>
+    <main class="auth-page">
 
-    <!-- User registration form -->
-    <form method="POST">
+        <section class="auth-card">
 
-        <!-- Full name -->
-        <label for="name">Full Name:</label>
-        <input
-            type="text"
-            id="name"
-            name="name"
-            required
-        >
+            <!-- SmartDesk branding -->
+            <div class="auth-brand">
+                Smart<span>Desk</span>
+            </div>
 
-        <br><br>
+            <!-- Page heading -->
+            <header class="auth-header">
+                <h1>Create Your Account</h1>
+                <p>
+                    Join SmartDesk to manage and track
+                    your IT support tickets.
+                </p>
+            </header>
 
-        <!-- Email address -->
-        <label for="email">Email Address:</label>
-        <input
-            type="email"
-            id="email"
-            name="email"
-            required
-        >
+            <!-- Display Flask flash messages if available -->
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="auth-alert" role="alert">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
 
-        <br><br>
+            <!-- User registration form -->
+            <form method="POST"
+                  class="auth-form">
 
-        <!-- Password -->
-        <label for="password">Password:</label>
-        <input
-            type="password"
-            id="password"
-            name="password"
-            minlength="8"
-            required
-        >
+                <!-- Full name -->
+                <div class="auth-field">
+                    <label for="name">
+                        Full Name
+                    </label>
 
-        <br><br>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        placeholder="Enter your full name"
+                        autocomplete="name"
+                        required>
+                </div>
 
-        <!-- Confirm password -->
-        <label for="confirm_password">Confirm Password:</label>
-        <input
-            type="password"
-            id="confirm_password"
-            name="confirm_password"
-            minlength="8"
-            required
-        >
+                <!-- Email address -->
+                <div class="auth-field">
+                    <label for="email">
+                        Email Address
+                    </label>
 
-        <br><br>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required>
+                </div>
 
-        <!-- Submit registration form -->
-        <button type="submit">Register</button>
+                <!-- Password -->
+                <div class="auth-field">
+                    <label for="password">
+                        Password
+                    </label>
 
-    </form>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        placeholder="Create a password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required>
+                </div>
 
-    <br>
+                <!-- Confirm password -->
+                <div class="auth-field">
+                    <label for="confirm_password">
+                        Confirm Password
+                    </label>
 
-    <!-- Login page will be added later -->
-    <p>Already have an account? Login coming soon.</p>
+                    <input
+                        type="password"
+                        id="confirm_password"
+                        name="confirm_password"
+                        placeholder="Confirm your password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required>
+                </div>
 
-    <!-- Return to dashboard -->
-    <a href="/">Back to Dashboard</a>
+                <!-- Submit registration -->
+                <button type="submit"
+                        class="auth-submit">
+                    Create Account
+                </button>
+
+            </form>
+
+            <!-- Login and dashboard navigation -->
+            <footer class="auth-footer">
+
+                <p>
+                    Already have an account?
+                    <a href="{{ url_for('login') }}">
+                        Sign In
+                    </a>
+                </p>
+
+                <a href="{{ url_for('home') }}"
+                   class="back-link-auth">
+                    Back to Dashboard
+                </a>
+
+            </footer>
+
+        </section>
+
+    </main>
 
 </body>
 </html>

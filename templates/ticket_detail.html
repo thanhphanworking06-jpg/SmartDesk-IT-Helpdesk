@@ -1,301 +1,435 @@
-
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
-    <title>Ticket Details - SmartDesk</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticket #{{ ticket.id }} - SmartDesk</title>
+
+    <!-- Shared styling for the SmartDesk sidebar and buttons -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 
     <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 30px;
-            background-color: #f8fafc;
-            color: #1e293b;
+        /* Ticket Details page-specific styling */
+        .detail-main {
+            flex: 1;
+            min-width: 0;
+            padding: 36px;
+            background: #f4f7fb;
         }
-
-        .ticket-container {
-            max-width: 750px;
-            margin: 20px auto;
-            padding: 25px;
-            background-color: white;
+        .detail-header {
+            margin-bottom: 26px;
+        }
+        .detail-header h1 {
+            margin: 0 0 8px;
+            font-size: 30px;
+            font-weight: 800;
+            color: #172033;
+        }
+        .detail-header p {
+            margin: 0;
+            font-size: 14px;
+            color: #64748b;
+        }
+        .detail-content {
+            max-width: 1100px;
+        }
+        .detail-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
+            gap: 22px;
+            align-items: start;
+        }
+        .detail-column {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            min-width: 0;
+        }
+        .detail-card {
+            background: #fff;
             border: 1px solid #e2e8f0;
-            border-radius: 10px;
+            border-radius: 16px;
+            padding: 26px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
         }
-
-        .assignment-section {
-            margin-top: 25px;
-            padding: 20px;
-            background-color: #f1f5f9;
-            border-radius: 8px;
+        .detail-card h2 {
+            margin: 0 0 8px;
+            color: #172033;
+            font-size: 19px;
+            font-weight: 750;
         }
-
-        select {
+        .section-description {
+            color: #64748b;
+            font-size: 13px;
+            line-height: 1.6;
+            margin: 0 0 22px;
+        }
+        .ticket-title {
+            font-size: 23px;
+            font-weight: 750;
+            color: #172033;
+            margin: 0 0 20px;
+            overflow-wrap: anywhere;
+        }
+        .ticket-description {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: #334155;
+            line-height: 1.7;
+            margin: 6px 0 22px;
+            font-size: 14px;
+        }
+        .detail-label {
             display: block;
-            width: 100%;
-            padding: 10px;
-            margin: 10px 0 15px;
-            border: 1px solid #cbd5e1;
-            border-radius: 5px;
+            margin-bottom: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #64748b;
         }
-
-        button {
-            background-color: #2563eb;
+        .ticket-meta {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+            border-top: 1px solid #e2e8f0;
+            padding-top: 22px;
+        }
+        .meta-value {
+            color: #172033;
+            font-size: 14px;
+            overflow-wrap: anywhere;
+        }
+        .detail-badge {
+            display: inline-block;
+            padding: 6px 11px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: #334155;
+        }
+        .detail-badge.status-open {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .detail-badge.status-in-progress {
+            background: #ede9fe;
+            color: #6d28d9;
+        }
+        .detail-badge.status-resolved {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .detail-badge.priority-low {
+            background: #e0f2fe;
+            color: #075985;
+        }
+        .detail-badge.priority-medium {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .detail-badge.priority-high {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .detail-form {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .detail-form label {
+            font-size: 13px;
+            font-weight: 650;
+            color: #334155;
+        }
+        .detail-form select, .detail-form textarea {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #fff;
+            color: #172033;
+            font: inherit;
+            font-size: 14px;
+        }
+        .detail-form textarea {
+            min-height: 110px;
+            resize: vertical;
+            line-height: 1.6;
+        }
+        .detail-form select:focus, .detail-form textarea:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        }
+        .detail-submit {
+            align-self: flex-start;
+            padding: 11px 18px;
+            background: #2563eb;
             color: white;
-            border: none;
-            padding: 10px 18px;
-            border-radius: 5px;
+            border: 0;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
             cursor: pointer;
         }
-
-        button:hover {
-            background-color: #1d4ed8;
+        .detail-submit:hover {
+            background: #1d4ed8;
         }
-
-        .back-link {
-            display: inline-block;
-            margin-top: 20px;
+        .entry-list {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+        .entry {
+            padding: 16px;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+        }
+        .entry-header {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .entry-author {
+            color: #172033;
+            font-weight: 700;
+            font-size: 13px;
+        }
+        .entry-role {
+            color: #64748b;
+            font-weight: 500;
+        }
+        .entry-time {
+            font-size: 12px;
+            color: #64748b;
+        }
+        .entry-body {
+            margin: 0;
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            color: #334155;
+            font-size: 14px;
+            line-height: 1.65;
+        }
+        .empty-note {
+            color: #64748b;
+            font-size: 14px;
+            margin: 0 0 22px;
+        }
+        .subheading {
+            margin: 0 0 14px;
+            color: #172033;
+            font-size: 16px;
+        }
+        .detail-back {
+            display: inline-flex;
+            margin: 24px 0 0;
+            padding: 11px 16px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            background: #fff;
+            color: #334155;
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 650;
+        }
+        .detail-back:hover {
+            background: #f8fafc;
+        }
+        @media (max-width: 980px) {
+            .detail-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 768px) {
+            .detail-main {
+                padding: 20px;
+            }
+            .detail-card {
+                padding: 20px;
+            }
+        }
+        @media (max-width: 480px) {
+            .ticket-meta {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
-
 <body>
+    <div class="app-layout">
+        <!-- Sidebar shared with the Dashboard -->
+        <aside class="sidebar">
+            <div class="brand">
+                Smart<span>Desk</span>
+            </div>
+            <nav>
+                <a href="{{ url_for('home') }}">
+                    Dashboard
+                </a>
+                <a href="{{ url_for('create_ticket') }}">
+                    + Create Ticket
+                </a>
+            </nav>
 
-    <!-- Website heading -->
-    <h1>SmartDesk</h1>
-    <p>IT Support Ticket Management System</p>
-
-    <div class="ticket-container">
-
-        <!-- Ticket information -->
-        <h2>Ticket #{{ ticket.id }}</h2>
-
-        <h3>{{ ticket.title }}</h3>
-
-        <p>
-            <strong>Description:</strong>
-            {{ ticket.description }}
-        </p>
-
-        <p>
-            <strong>Status:</strong>
-            {{ ticket.status }}
-        </p>
-
-        <p>
-            <strong>Priority:</strong>
-            {{ ticket.priority }}
-        </p>
-
-        <p>
-            <strong>Created By:</strong>
-            {{ ticket.created_by }}
-        </p>
-
-        <p>
-            <strong>Created At:</strong>
-            {{ ticket.created_at }}
-        </p>
-
-        <!-- Current ticket assignment -->
-        <p>
-            <strong>Assigned To:</strong>
-
-            {% if ticket.assigned_to_name %}
-                {{ ticket.assigned_to_name }}
-            {% else %}
-                Unassigned
+            {% if session.get('user_id') %}
+                <!-- Logout must use POST -->
+                <form action="{{ url_for('logout') }}" method="POST">
+                    <button type="submit" class="logout-btn">Logout</button>
+                </form>
             {% endif %}
-        </p>
+        </aside>
 
-        <!-- Only Admin can manage assignments -->
-        {% if current_role == "Admin" %}
+        <main class="detail-main">
+            <div class="detail-content">
+                <header class="detail-header">
+                    <h1>Ticket #{{ ticket.id }}</h1>
+                    <p>View ticket details, support updates, and activity history.</p>
+                </header>
 
-        <div class="assignment-section">
+                <div class="detail-grid">
+                    <div class="detail-column">
+                        <!-- Ticket information -->
+                        <section class="detail-card">
+                            <h2>Ticket Information</h2>
+                            <p class="section-description">Overview of this IT support request.</p>
+                            <h3 class="ticket-title">{{ ticket.title }}</h3>
+                            <span class="detail-label">Description</span>
+                            <p class="ticket-description">{{ ticket.description }}</p>
 
-            <h3>Ticket Assignment</h3>
+                            <div class="ticket-meta">
+                                <div>
+                                    <span class="detail-label">Status</span>
+                                    <span class="detail-badge status-{{ ticket.status | lower | replace(' ', '-') }}">{{ ticket.status }}</span>
+                                </div>
+                                <div>
+                                    <span class="detail-label">Priority</span>
+                                    <span class="detail-badge priority-{{ ticket.priority | lower }}">{{ ticket.priority }}</span>
+                                </div>
+                                <div>
+                                    <span class="detail-label">Created By</span>
+                                    <span class="meta-value">{{ ticket.created_by }}</span>
+                                </div>
+                                <div>
+                                    <span class="detail-label">Created At</span>
+                                    <span class="meta-value">{{ ticket.created_at }}</span>
+                                </div>
+                                <div>
+                                    <span class="detail-label">Assigned To</span>
+                                    <span class="meta-value">{{ ticket.assigned_to_name or 'Unassigned' }}</span>
+                                </div>
+                            </div>
+                        </section>
 
-            <p>
-                Assign this ticket to an IT Support
-                staff member.
-            </p>
+                        <!-- Day 6: Ticket comments -->
+                        <section class="detail-card">
+                            <h2>Comments</h2>
+                            <p class="section-description">Discussion and updates about this ticket.</p>
 
-            <form
-                method="POST"
-                action="{{ url_for('assign_ticket', ticket_id=ticket.id) }}"
-            >
+                            {% if comments %}
+                                <div class="entry-list">
+                                    {% for comment in comments %}
+                                        <article class="entry">
+                                            <div class="entry-header">
+                                                <span class="entry-author">{{ comment.author_name }} <span class="entry-role">({{ comment.author_role }})</span></span>
+                                                <time class="entry-time">{{ comment.created_at }}</time>
+                                            </div>
+                                            <p class="entry-body">{{ comment.content }}</p>
+                                        </article>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="empty-note">No comments yet.</p>
+                            {% endif %}
 
-                <label for="assigned_to">
-                    <strong>Select IT Support:</strong>
-                </label>
+                            <!-- The backend validates who can comment -->
+                            <h3 class="subheading">Add a Comment</h3>
+                            <form class="detail-form" method="POST" action="{{ url_for('add_comment', ticket_id=ticket.id) }}">
+                                <label for="content">Your Comment</label>
+                                <textarea id="content" name="content" rows="4" maxlength="2000" placeholder="Write your comment here..." required></textarea>
+                                <button type="submit" class="detail-submit">Post Comment</button>
+                            </form>
+                        </section>
+                    </div>
 
-                <select
-                    id="assigned_to"
-                    name="assigned_to"
-                >
-
-                    <option value="">
-                        Unassigned
-                    </option>
-
-                    {% for staff in support_users %}
-
-                    <option
-                        value="{{ staff.id }}"
-                        {% if ticket.assigned_to == staff.id %}
-                            selected
+                    <div class="detail-column">
+                        <!-- Only Admin can assign tickets -->
+                        {% if current_role == 'Admin' %}
+                            <section class="detail-card">
+                                <h2>Ticket Assignment</h2>
+                                <p class="section-description">Assign this ticket to an IT Support staff member.</p>
+                                <form class="detail-form" method="POST" action="{{ url_for('assign_ticket', ticket_id=ticket.id) }}">
+                                    <label for="assigned_to">Select IT Support</label>
+                                    <select id="assigned_to" name="assigned_to">
+                                        <option value="">Unassigned</option>
+                                        {% for staff in support_users %}
+                                            <option value="{{ staff.id }}"
+                                                {% if ticket.assigned_to == staff.id %}selected{% endif %}>
+                                                {{ staff.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="detail-submit">Save Assignment</button>
+                                </form>
+                            </section>
                         {% endif %}
-                    >
-                        {{ staff.name }}
-                    </option>
 
-                    {% endfor %}
+                        <!-- Admin and assigned IT Support can update status -->
+                        {% if current_role == 'Admin' or (current_role == 'IT Support' and ticket.assigned_to == session.get('user_id')) %}
+                            <section class="detail-card">
+                                <h2>Update Ticket Status</h2>
+                                <p class="section-description">Update the progress of this support ticket.</p>
+                                <form class="detail-form" method="POST" action="{{ url_for('update_ticket_status', ticket_id=ticket.id) }}">
+                                    <label for="status">Select Status</label>
+                                    <select id="status" name="status">
+                                        {% for option in ['Open', 'In Progress', 'Resolved'] %}
+                                            <option value="{{ option }}"
+                                                {% if ticket.status == option %}selected{% endif %}>
+                                                {{ option }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                    <button type="submit" class="detail-submit">Save Status</button>
+                                </form>
+                            </section>
+                        {% endif %}
 
-                </select>
-
-                <button type="submit">
-                    Save Assignment
-                </button>
-
-            </form>
-
-        </div>
-
-        {% endif %}
-
-        <!-- Ticket Status Workflow -->
-        {% if current_role == "Admin" or
-            (current_role == "IT Support" and
-            ticket.assigned_to == session.get("user_id")) %}
-
-        <div class="assignment-section">
-
-            <h3>Update Ticket Status</h3>
-
-            <p>
-                Update the progress of this support ticket.
-            </p>
-
-            <form
-                method="POST"
-                action="{{ url_for('update_ticket_status', ticket_id=ticket.id) }}"
-            >
-
-                <label for="status">
-                    <strong>Select Status:</strong>
-                </label>
-
-                <select id="status" name="status">
-
-                    <option value="Open"
-                        {% if ticket.status == "Open" %}selected{% endif %}>
-                        Open
-                    </option>
-
-                    <option value="In Progress"
-                        {% if ticket.status == "In Progress" %}selected{% endif %}>
-                        In Progress
-                    </option>
-
-                    <option value="Resolved"
-                        {% if ticket.status == "Resolved" %}selected{% endif %}>
-                        Resolved
-                    </option>
-
-                </select>
-
-                <button type="submit">
-                    Save Status
-                </button>
-
-            </form>
-
-        </div>
-
-        
-        {% endif %}
-
-        <!-- Day 6: Ticket Comments -->
-        <div class="assignment-section">
-            <h3>Comments</h3>
-
-            {% if comments %}
-                {% for comment in comments %}
-                    <div class="comment-item">
-                        <p>
-                            <strong>{{ comment.author_name }}</strong>
-                            ({{ comment.author_role }})
-                        </p>
-
-                        <p>{{ comment.content }}</p>
-
-                        <small>{{ comment.created_at }}</small>
+                        <!-- Day 6: Read-only audit trail -->
+                        <section class="detail-card">
+                            <h2>Activity History</h2>
+                            <p class="section-description">Recorded actions and changes to this ticket.</p>
+                            {% if activities %}
+                                <div class="entry-list">
+                                    {% for activity in activities %}
+                                        <article class="entry">
+                                            <div class="entry-header">
+                                                <span class="entry-author">{{ activity.performed_by }} <span class="entry-role">({{ activity.performer_role }})</span></span>
+                                                <time class="entry-time">{{ activity.created_at }}</time>
+                                            </div>
+                                            <p class="entry-body">{{ activity.details }}</p>
+                                        </article>
+                                    {% endfor %}
+                                </div>
+                            {% else %}
+                                <p class="empty-note">No activity history yet.</p>
+                            {% endif %}
+                        </section>
                     </div>
-                {% endfor %}
-            {% else %}
-                <p>No comments yet.</p>
-            {% endif %}
+                </div>
 
-            <!-- Day 6: Add Comment Form -->
-            <h3>Add a Comment</h3>
-
-            <form method="POST"
-                  action="{{ url_for('add_comment', ticket_id=ticket.id) }}">
-
-                <label for="content">
-                    <strong>Your Comment:</strong>
-                </label>
-
-                <textarea
-                    id="content"
-                    name="content"
-                    rows="4"
-                    maxlength="2000"
-                    placeholder="Write your comment here..."
-                    required
-                    style="width: 100%; box-sizing: border-box; margin-top: 10px; padding: 10px;"
-                ></textarea>
-
-                <button type="submit" style="margin-top: 10px;">
-                    Post Comment
-                </button>
-            </form>
-        </div>
-
-        <!-- Day 6: Ticket Activity History -->
-        <div class="assignment-section">
-            <h3>Activity History</h3>
-
-            {% if activities %}
-                {% for activity in activities %}
-                    <div class="activity-item">
-
-                        <p>
-                            <strong>{{ activity.performed_by }}</strong>
-                            ({{ activity.performer_role }})
-                        </p>
-
-                        <p>{{ activity.details }}</p>
-
-                        <small>{{ activity.created_at }}</small>
-
-                    </div>
-                {% endfor %}
-            {% else %}
-                <p>No activity history yet.</p>
-            {% endif %}
-        </div>
-
-        <!-- Return to dashboard -->
-        <a class="back-link"
-           href="{{ url_for('home') }}">
-            Back to Dashboard
-        </a>
-
+                <a class="detail-back" href="{{ url_for('home') }}">Back to Dashboard</a>
+            </div>
+        </main>
     </div>
 
+    <!-- Shared SmartDesk custom dropdown controller -->
+    <script src="{{ url_for('static', filename='dropdown.js') }}"></script>
 
 </body>
 </html>
