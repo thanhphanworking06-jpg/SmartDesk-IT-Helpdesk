@@ -333,87 +333,32 @@
                     <!-- Priority and status -->
                     <div class="form-row">
 
-                        <!-- Ticket priority -->
+                        {% for field, label, choices in [
+                            ('priority', 'Priority', priorities),
+                            ('status', 'Status', ('Open', 'In Progress', 'Resolved'))
+                        ] %}
                         <div class="form-group">
-
-                            <label for="priority">
-                                Priority
-                            </label>
-                                <!-- Custom Priority Dropdown -->
-                                <div class="custom-select" data-select>
-                                    <input
-                                        type="hidden"
-                                        name="priority"
-                                        value="{{ ticket.priority }}"
-                                    >
-
-                                    <button
-                                        type="button"
-                                        class="custom-select-trigger"
-                                        aria-expanded="false"
-                                        aria-haspopup="listbox"
-                                    >
-                                        <span class="custom-select-value">
-                                            {{ ticket.priority }}
-                                        </span>
-                                        <span class="select-arrow"></span>
-                                    </button>
-
-                                    <div class="custom-select-menu" role="listbox">
-                                        <button type="button" role="option" data-value="Low">
-                                            Low
-                                        </button>
-
-                                        <button type="button" role="option" data-value="Medium">
-                                            Medium
-                                        </button>
-
-                                        <button type="button" role="option" data-value="High">
-                                            High
-                                        </button>
-                                    </div>
-                                </div>
-
-
-                        </div>
-                            <!-- Custom Status Dropdown -->
+                            <label id="{{ field }}-label" for="{{ field }}">{{ label }}</label>
                             <div class="custom-select" data-select>
-                                <input
-                                    type="hidden"
-                                    name="status"
-                                    value="{{ ticket.status }}"
-                                >
-
-                                <button
-                                    type="button"
-                                    class="custom-select-trigger"
-                                    aria-expanded="false"
-                                    aria-haspopup="listbox"
-                                >
-                                    <span class="custom-select-value">
-                                        {{ ticket.status }}
-                                    </span>
-                                    <span class="select-arrow"></span>
+                                <input type="hidden" name="{{ field }}" value="{{ ticket[field] }}">
+                                <button type="button" id="{{ field }}"
+                                        class="custom-select-trigger"
+                                        aria-labelledby="{{ field }}-label {{ field }}-value"
+                                        aria-controls="{{ field }}-options"
+                                        aria-expanded="false" aria-haspopup="listbox">
+                                    <span class="custom-select-value" id="{{ field }}-value">{{ ticket[field] }}</span>
+                                    <span class="select-arrow" aria-hidden="true"></span>
                                 </button>
-
-                                <div class="custom-select-menu" role="listbox">
-                                    <button type="button" role="option" data-value="Open">
-                                        Open
-                                    </button>
-
-                                    <button type="button" role="option" data-value="In Progress">
-                                        In Progress
-                                    </button>
-
-                                    <button type="button" role="option" data-value="Resolved">
-                                        Resolved
-                                    </button>
+                                <div class="custom-select-menu" role="listbox"
+                                     id="{{ field }}-options" aria-labelledby="{{ field }}-label">
+                                    {% for choice in choices %}
+                                    <button type="button" role="option" data-value="{{ choice }}"
+                                            aria-selected="{{ 'true' if choice == ticket[field] else 'false' }}">{{ choice }}</button>
+                                    {% endfor %}
                                 </div>
                             </div>
-
-
                         </div>
-
+                        {% endfor %}
                     </div>
 
                     <!-- Save or cancel -->

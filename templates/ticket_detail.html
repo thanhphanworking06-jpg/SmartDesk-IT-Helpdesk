@@ -131,6 +131,10 @@
             background: #fee2e2;
             color: #991b1b;
         }
+        .detail-badge.priority-critical {
+            background: #b91c1c;
+            color: #fff;
+        }
         .detail-form {
             display: flex;
             flex-direction: column;
@@ -381,7 +385,7 @@
                         {% endif %}
 
                         <!-- Admin and assigned IT Support can update status -->
-                        {% if current_role == 'Admin' or (current_role == 'IT Support' and ticket.assigned_to == session.get('user_id')) %}
+                        {% if can_update_status %}
                             <section class="detail-card">
                                 <h2>Update Ticket Status</h2>
                                 <p class="section-description">Update the progress of this support ticket.</p>

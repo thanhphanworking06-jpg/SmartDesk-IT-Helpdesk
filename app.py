@@ -1,4 +1,3 @@
-
 # Import Flask
 from flask import Flask, render_template, request, redirect, url_for, session, abort
 
@@ -15,6 +14,9 @@ from database import get_connection, init_db
 
 # Create Flask application
 app = Flask(__name__)
+
+PRIORITIES = ("Low", "Medium", "High", "Critical")
+app.jinja_env.globals["priorities"] = PRIORITIES
 
 # Configure secret key for user sessions
 app.config["SECRET_KEY"] = os.environ.get("SMARTDESK_SECRET_KEY")
@@ -53,6 +55,22 @@ def login_required(view_function):
 
     return wrapper
 
+def get_support_workload(connection):
+    """Count all tickets per technician, including staff with no assignments."""
+    return connection.execute("""
+        SELECT u.id, u.name,
+               COUNT(CASE WHEN t.status = 'Open' THEN 1 END) AS open,
+               COUNT(CASE WHEN t.status = 'In Progress' THEN 1 END) AS in_progress,
+               COUNT(CASE WHEN t.status = 'Resolved' THEN 1 END) AS resolved,
+               COUNT(CASE WHEN t.status IN ('Open', 'In Progress') THEN 1 END) AS active
+        FROM users AS u
+        LEFT JOIN tickets AS t ON t.assigned_to = u.id
+        WHERE u.role = 'IT Support'
+        GROUP BY u.id, u.name
+        ORDER BY u.name COLLATE NOCASE, u.id
+    """).fetchall()
+
+
 # Display the ticket dashboard
 @app.route("/")
 @login_required
@@ -75,15 +93,15 @@ def home():
     sort_options = {
         "newest": "t.id DESC",
         "oldest": "t.id ASC",
-        "priority_high": "CASE t.priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END, t.id DESC",
-        "priority_low": "CASE t.priority WHEN 'Low' THEN 1 WHEN 'Medium' THEN 2 WHEN 'High' THEN 3 ELSE 4 END, t.id DESC",
+        "priority_high": "CASE t.priority WHEN 'Critical' THEN 0 WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 WHEN 'Low' THEN 3 ELSE 4 END, t.id DESC",
+        "priority_low": "CASE t.priority WHEN 'Low' THEN 1 WHEN 'Medium' THEN 2 WHEN 'High' THEN 3 WHEN 'Critical' THEN 4 ELSE 5 END, t.id DESC",
         "status": "t.status ASC, t.id DESC"
     }
     if sort_by not in sort_options:
         sort_by = "newest"
     if status_filter not in ("", "Open", "In Progress", "Resolved"):
         status_filter = ""
-    if priority_filter not in ("", "Low", "Medium", "High"):
+    if priority_filter not in PRIORITIES:
         priority_filter = ""
 
     connection = get_connection()
@@ -106,18 +124,34 @@ def home():
             visibility_sql = "t.user_id = ?"
             visibility_params = [user_id]
 
+        # Keep global dashboard totals independent of the list filters.
+        list_sql = visibility_sql
+        list_params = visibility_params.copy()
+        assigned_to_filter = ""
+        support_workload = []
+        if current_role == "Admin":
+            support_workload = get_support_workload(connection)
+            selected = request.args.get("assigned_to", "").strip()
+            if selected == "unassigned":
+                list_sql += " AND t.assigned_to IS NULL"
+                assigned_to_filter = selected
+            elif selected in {str(row["id"]) for row in support_workload}:
+                list_sql += " AND t.assigned_to = ?"
+                list_params.append(int(selected))
+                assigned_to_filter = selected
+
         tickets = connection.execute(f"""
             SELECT t.*, creator.name AS created_by,
                    support.name AS assigned_to_name
             FROM tickets AS t
             JOIN users AS creator ON creator.id = t.user_id
             LEFT JOIN users AS support ON support.id = t.assigned_to
-            WHERE {visibility_sql}
+            WHERE {list_sql}
               AND (t.title LIKE ? OR t.description LIKE ?)
               AND (? = '' OR t.status = ?)
               AND (? = '' OR t.priority = ?)
             ORDER BY {sort_options[sort_by]}
-        """, (*visibility_params, f"%{search}%", f"%{search}%",
+        """, (*list_params, f"%{search}%", f"%{search}%",
               status_filter, status_filter, priority_filter, priority_filter)).fetchall()
 
         stats = connection.execute(f"""
@@ -134,6 +168,7 @@ def home():
     return render_template(
         "index.html", tickets=tickets, search=search,
         status_filter=status_filter, priority_filter=priority_filter,
+        assigned_to_filter=assigned_to_filter, support_workload=support_workload,
         sort_by=sort_by, stats=stats, current_role=current_role
     )
 
@@ -154,7 +189,7 @@ def create_ticket():
         if not title or not description:
             return "Title and description are required.", 400
 
-        if priority not in ["Low", "Medium", "High"]:
+        if priority not in PRIORITIES:
             return "Invalid priority.", 400
 
         # Get the currently logged-in user's ID
@@ -584,7 +619,7 @@ def edit_ticket(ticket_id):
 
             if not title or not description:
                 abort(400, description="Title and description are required.")
-            if priority not in ("Low", "Medium", "High"):
+            if priority not in PRIORITIES:
                 abort(400, description="Invalid priority.")
             if status not in ("Open", "In Progress", "Resolved"):
                 abort(400, description="Invalid status.")

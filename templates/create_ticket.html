@@ -369,24 +369,17 @@
                         <select
                             id="priority"
                             name="priority"
+                            aria-describedby="priority-hint"
                             required>
-
-                            <option value="Low">
-                                Low
+                            {% for level in priorities %}
+                            <option value="{{ level }}"{% if level == 'Medium' %} selected{% endif %}>
+                                {{ level }}
                             </option>
-
-                            <option value="Medium" selected>
-                                Medium
-                            </option>
-
-                            <option value="High">
-                                High
-                            </option>
-
+                            {% endfor %}
                         </select>
 
-                        <p class="form-hint">
-                            Select the urgency of your request.
+                        <p class="form-hint" id="priority-hint">
+                            Choose Critical for a major outage, such as a network failure affecting the entire office.
                         </p>
 
                     </div>

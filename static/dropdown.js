@@ -1,233 +1,288 @@
-
 /* ==========================================
-   SMARTDESK - CUSTOM DROPDOWN CONTROLLER
-   ==========================================
+   SMARTDESK - DAY 9
+   CUSTOM DROPDOWN CONTROLLER
 
    Features:
-   - Open and close dropdown menus
-   - Update selected values
-   - Preserve values after page reload
-   - Close menus when clicking outside
-   - Support keyboard navigation
-   - Submit selected values to Flask
-
+   - Support Critical Priority
+   - Preserve saved values
+   - Keyboard navigation
+   - Automatic dropdown closing
+   - Accessibility support
+   - Synchronise selected values with Flask
    ========================================== */
 
-document.addEventListener("DOMContentLoaded", function () {
+(() => {
 
-    // Find all custom dropdown components
-    const dropdowns = document.querySelectorAll("[data-select]");
+    function initDropdowns() {
 
-    // Close a dropdown menu
-    function closeDropdown(dropdown) {
-        dropdown.classList.remove("open");
+        let active = null;
 
-        const trigger = dropdown.querySelector(
-            ".custom-select-trigger"
-        );
+        // Find all custom dropdown components
+        document.querySelectorAll("[data-select]").forEach((root) => {
 
-        if (trigger) {
-            trigger.setAttribute("aria-expanded", "false");
-        }
-    }
-
-    // Close all dropdown menus
-    function closeAllDropdowns() {
-        dropdowns.forEach(function (dropdown) {
-            closeDropdown(dropdown);
-        });
-    }
-
-    // Initialize each dropdown
-    dropdowns.forEach(function (dropdown) {
-
-        const trigger = dropdown.querySelector(
-            ".custom-select-trigger"
-        );
-
-        const menu = dropdown.querySelector(
-            ".custom-select-menu"
-        );
-
-        const hiddenInput = dropdown.querySelector(
-            'input[type="hidden"]'
-        );
-
-        const display = dropdown.querySelector(
-            ".custom-select-value"
-        );
-
-        const options = Array.from(
-            dropdown.querySelectorAll("[data-value]")
-        );
-
-        // Skip incomplete dropdown components
-        if (!trigger || !menu || !hiddenInput ||
-            !display || options.length === 0) {
-            return;
-        }
-
-        // Find the option matching the current value
-        function getSelectedOption() {
-            return options.find(function (option) {
-                return option.dataset.value === hiddenInput.value;
-            }) || options[0];
-        }
-
-        // Update the selected option and display
-        function updateSelection(option) {
-
-            hiddenInput.value = option.dataset.value;
-
-            display.textContent = option.textContent.trim();
-
-            options.forEach(function (item) {
-
-                const isSelected = item === option;
-
-                item.classList.toggle(
-                    "selected",
-                    isSelected
-                );
-
-                item.setAttribute(
-                    "aria-selected",
-                    String(isSelected)
-                );
-            });
-        }
-
-        // Open the dropdown menu
-        function openDropdown() {
-
-            closeAllDropdowns();
-
-            dropdown.classList.add("open");
-
-            trigger.setAttribute(
-                "aria-expanded",
-                "true"
+            const trigger = root.querySelector(
+                ".custom-select-trigger"
             );
-        }
 
-        // Select an option
-        function selectOption(option) {
+            const menu = root.querySelector(
+                ".custom-select-menu"
+            );
 
-            updateSelection(option);
+            const input = root.querySelector(
+                'input[type="hidden"]'
+            );
 
-            closeDropdown(dropdown);
+            const label = root.querySelector(
+                ".custom-select-value"
+            );
 
-            trigger.focus();
-        }
-
-        // Restore selected value on page load
-        updateSelection(getSelectedOption());
-
-        // Toggle dropdown when trigger is clicked
-        trigger.addEventListener("click", function () {
-
-            const isOpen = dropdown.classList.contains("open");
-
-            if (isOpen) {
-                closeDropdown(dropdown);
-            } else {
-                openDropdown();
+            // Skip incomplete dropdown components
+            if (!trigger || !menu || !input || !label) {
+                return;
             }
-        });
 
-        // Handle option clicks
-        options.forEach(function (option, index) {
+            const options = Array.from(
+                menu.querySelectorAll("[data-value]")
+            );
 
-            option.addEventListener("click", function () {
-                selectOption(option);
+            // Prevent duplicate initialization
+            if (!options.length || root.dataset.dropdownReady) {
+                return;
+            }
+
+            root.dataset.dropdownReady = "true";
+
+            // Find the currently selected option
+            function selected() {
+
+                return options.find(
+                    option => option.dataset.value === input.value
+                );
+            }
+
+            // Synchronise displayed text and selected values
+            function sync() {
+
+                const current = selected();
+
+                // Preserve existing database values
+                label.textContent = current
+                    ? current.textContent.trim()
+                    : input.value;
+
+                for (const option of options) {
+
+                    const chosen = option === current;
+
+                    option.classList.toggle(
+                        "selected",
+                        chosen
+                    );
+
+                    option.setAttribute(
+                        "aria-selected",
+                        String(chosen)
+                    );
+
+                    option.tabIndex = -1;
+                }
+            }
+
+            // Close the dropdown
+            function close() {
+
+                root.classList.remove("open");
+
+                trigger.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+
+                if (active?.root === root) {
+                    active = null;
+                }
+            }
+
+            // Open the dropdown
+            function open() {
+
+                // Close any previously opened dropdown
+                active?.close();
+
+                active = { root, close };
+
+                root.classList.add("open");
+
+                trigger.setAttribute(
+                    "aria-expanded",
+                    "true"
+                );
+
+                // Focus the currently selected option
+                (selected() || options[0]).focus();
+            }
+
+            // Toggle dropdown when clicking the trigger
+            trigger.addEventListener("click", () => {
+
+                if (active?.root === root) {
+                    close();
+                } else {
+                    open();
+                }
             });
 
-            // Keyboard navigation inside the menu
-            option.addEventListener("keydown", function (event) {
+            // Keyboard controls for opening the dropdown
+            trigger.addEventListener("keydown", event => {
 
-                let nextIndex = index;
-
-                if (event.key === "ArrowDown") {
-
-                    nextIndex = (index + 1) % options.length;
-
-                } else if (event.key === "ArrowUp") {
-
-                    nextIndex = (
-                        index - 1 + options.length
-                    ) % options.length;
-
-                } else if (event.key === "Home") {
-
-                    nextIndex = 0;
-
-                } else if (event.key === "End") {
-
-                    nextIndex = options.length - 1;
-
-                } else if (event.key === "Escape") {
+                if (
+                    ["ArrowDown", "ArrowUp", "Enter", " "]
+                        .includes(event.key)
+                ) {
 
                     event.preventDefault();
 
-                    closeDropdown(dropdown);
+                    open();
+                }
+            });
+
+            // Handle dropdown options
+            options.forEach((option, index) => {
+
+                // Select an option
+                option.addEventListener("click", () => {
+
+                    const changed =
+                        input.value !== option.dataset.value;
+
+                    // Update the value submitted to Flask
+                    input.value = option.dataset.value;
+
+                    // Update the displayed selection
+                    sync();
+
+                    close();
 
                     trigger.focus();
 
-                    return;
+                    // Notify other scripts when the value changes
+                    if (changed) {
 
-                } else {
+                        input.dispatchEvent(
+                            new Event("change", {
+                                bubbles: true
+                            })
+                        );
+                    }
+                });
 
-                    return;
-                }
+                // Keyboard navigation inside the dropdown
+                option.addEventListener("keydown", event => {
 
-                event.preventDefault();
+                    let next;
 
-                options[nextIndex].focus();
+                    switch (event.key) {
+
+                        case "ArrowDown":
+
+                            next = (index + 1) % options.length;
+                            break;
+
+                        case "ArrowUp":
+
+                            next = (
+                                index + options.length - 1
+                            ) % options.length;
+                            break;
+
+                        case "Home":
+
+                            next = 0;
+                            break;
+
+                        case "End":
+
+                            next = options.length - 1;
+                            break;
+
+                        default:
+                            return;
+                    }
+
+                    event.preventDefault();
+
+                    options[next].focus();
+                });
             });
+
+            // Close dropdown when Escape is pressed
+            root.addEventListener("keydown", event => {
+
+                if (
+                    event.key === "Escape" &&
+                    active?.root === root
+                ) {
+
+                    event.preventDefault();
+
+                    close();
+
+                    trigger.focus();
+                }
+            });
+
+            // Close dropdown when focus moves outside
+            root.addEventListener("focusout", event => {
+
+                if (
+                    event.relatedTarget &&
+                    !root.contains(event.relatedTarget)
+                ) {
+                    close();
+                }
+            });
+
+            // Synchronise externally changed values
+            input.addEventListener("change", sync);
+
+            // Restore selections when returning to the page
+            window.addEventListener("pageshow", () => {
+
+                close();
+
+                sync();
+            });
+
+            // Initialize dropdown
+            close();
+
+            sync();
         });
 
-        // Keyboard navigation from the trigger
-        trigger.addEventListener("keydown", function (event) {
+        // Close active dropdown when clicking outside
+        document.addEventListener("click", event => {
 
             if (
-                event.key === "ArrowDown" ||
-                event.key === "ArrowUp"
+                active &&
+                !active.root.contains(event.target)
             ) {
-
-                event.preventDefault();
-
-                openDropdown();
-
-                const selectedOption = getSelectedOption();
-
-                selectedOption.focus();
-            }
-
-            if (event.key === "Escape") {
-
-                closeDropdown(dropdown);
+                active.close();
             }
         });
+    }
 
-    });
+    // Initialize after the HTML document is ready
+    if (document.readyState === "loading") {
 
-    // Close menus when clicking outside
-    document.addEventListener("click", function (event) {
+        document.addEventListener(
+            "DOMContentLoaded",
+            initDropdowns,
+            { once: true }
+        );
 
-        dropdowns.forEach(function (dropdown) {
+    } else {
 
-            if (!dropdown.contains(event.target)) {
-                closeDropdown(dropdown);
-            }
-        });
-    });
+        initDropdowns();
+    }
 
-    // Close menus when pressing Escape
-    document.addEventListener("keydown", function (event) {
-
-        if (event.key === "Escape") {
-            closeAllDropdowns();
-        }
-    });
-
-});
+})();

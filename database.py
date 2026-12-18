@@ -1,7 +1,6 @@
 """SQLite database connection, schema creation, and safe migrations for SmartDesk."""
 
 import sqlite3
-from pathlib import Path
 
 # Keep this filename unchanged for compatibility with the existing application.
 DB_NAME = "helpdesk.db"
@@ -30,6 +29,9 @@ def init_db():
     """
     connection = get_connection()
     try:
+        # Include schema changes in the rollback if any migration fails.
+        connection.execute("BEGIN IMMEDIATE")
+
         # Users and authentication roles.
         connection.execute("""
             CREATE TABLE IF NOT EXISTS users (
@@ -68,6 +70,13 @@ def init_db():
                 "ALTER TABLE tickets ADD COLUMN assigned_to INTEGER REFERENCES users(id)"
             )
 
+        # Day 9: priority is already TEXT, so Critical needs no table rebuild.
+        # Cover the dashboard's per-technician status counts, including idle staff.
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_tickets_assignee_status
+            ON tickets(assigned_to, status)
+        """)
+
         # Comments are deleted automatically when their ticket is deleted.
         connection.execute("""
             CREATE TABLE IF NOT EXISTS comments (
@@ -99,10 +108,6 @@ def init_db():
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_tickets_user_id
             ON tickets(user_id)
-        """)
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_tickets_assigned_to
-            ON tickets(assigned_to)
         """)
         connection.execute("""
             CREATE INDEX IF NOT EXISTS idx_comments_ticket_id

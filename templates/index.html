@@ -398,6 +398,39 @@
         background: #fee2e2;
         color: #991b1b;
       }
+      .badge.priority-critical {
+        background: #b91c1c;
+        color: white;
+      }
+      .custom-select-value {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .custom-select-menu button, .workload-table td:first-child {
+        overflow-wrap: anywhere;
+      }
+      .workload summary {
+        font-size: 21px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .workload p {
+        font-size: 14px;
+        color: #475569;
+        margin: 8px 0 16px;
+      }
+      .workload-table { min-width: 560px; font-variant-numeric: tabular-nums; }
+      .workload-table :is(th, td):not(:first-child) { text-align: right; }
+      .workload-table a { color: #1d4ed8; text-underline-offset: 3px; }
+      .workload-table td:last-child { font-weight: 700; }
+      .workload-table tr.current { background: #eff6ff; }
+      @media (min-width: 1101px) {
+        .filter-grid.admin-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+      }
+      @media (min-width: 601px) and (max-width: 1100px) {
+        .admin-grid .filter-group:first-child { grid-column: 1 / -1; }
+      }
       .table-actions {
         display: flex;
         align-items: center;
@@ -528,11 +561,47 @@
           </div>
         </section>
 
+        {% if current_role == 'Admin' %}
+        <details class="card workload" open>
+          <summary>IT Support Workload</summary>
+          {% if support_workload %}
+          <p>Active tickets are open or in progress. Counts include all assignments, regardless of filters.</p>
+          <div class="table-wrapper">
+            <table class="ticket-table workload-table" aria-label="Ticket counts by technician">
+              <thead>
+                <tr>
+                  <th scope="col">Technician</th>
+                  <th scope="col">Open</th>
+                  <th scope="col">In Progress</th>
+                  <th scope="col">Resolved</th>
+                  <th scope="col">Active</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for tech in support_workload %}
+                <tr{% if assigned_to_filter == tech.id|string %} class="current"{% endif %}>
+                  <td><a href="{{ url_for('home', assigned_to=tech.id, _anchor='tickets-title') }}"
+                         aria-label="View all tickets assigned to {{ tech.name }}">{{ tech.name }}</a></td>
+                  <td>{{ tech.open }}</td>
+                  <td>{{ tech.in_progress }}</td>
+                  <td>{{ tech.resolved }}</td>
+                  <td>{{ tech.active }}</td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+          {% else %}
+          <p>No IT Support accounts yet.</p>
+          {% endif %}
+        </details>
+        {% endif %}
+
         <!-- GET keeps search, status, priority and sort in the URL. -->
         <section class="card" aria-labelledby="filters-title">
           <h2 id="filters-title">Search &amp; Filters</h2>
           <form action="{{ url_for('home') }}" method="GET">
-            <div class="filter-grid">
+            <div class="filter-grid{% if current_role == 'Admin' %} admin-grid{% endif %}">
               <div class="filter-group">
                 <label for="search">Search Tickets</label>
                 <input
@@ -623,18 +692,35 @@
                     <button type="button" role="option" data-value="">
                       All Priorities
                     </button>
-                    <button type="button" role="option" data-value="Low">
-                      Low
-                    </button>
-                    <button type="button" role="option" data-value="Medium">
-                      Medium
-                    </button>
-                    <button type="button" role="option" data-value="High">
-                      High
-                    </button>
+                    {% for level in priorities %}
+                    <button type="button" role="option" data-value="{{ level }}">{{ level }}</button>
+                    {% endfor %}
                   </div>
                 </div>
               </div>
+
+              {% if current_role == 'Admin' %}
+              <div class="filter-group">
+                <label id="assignment-label">Assigned To</label>
+                <div class="custom-select" data-select>
+                  <input type="hidden" name="assigned_to" value="{{ assigned_to_filter }}" />
+                  <button type="button" class="custom-select-trigger"
+                          aria-labelledby="assignment-label assignment-value"
+                          aria-haspopup="listbox" aria-expanded="false" aria-controls="assignment-options">
+                    <span class="custom-select-value" id="assignment-value">All Assignments</span>
+                    <span class="select-arrow" aria-hidden="true"></span>
+                  </button>
+                  <div class="custom-select-menu" id="assignment-options" role="listbox"
+                       aria-labelledby="assignment-label">
+                    <button type="button" role="option" data-value="">All Assignments</button>
+                    <button type="button" role="option" data-value="unassigned">Unassigned</button>
+                    {% for tech in support_workload %}
+                    <button type="button" role="option" data-value="{{ tech.id }}">{{ tech.name }}</button>
+                    {% endfor %}
+                  </div>
+                </div>
+              </div>
+              {% endif %}
 
               <div class="filter-group">
                 <label id="sort-label">Sort By</label>
@@ -674,14 +760,14 @@
                       role="option"
                       data-value="priority_high"
                     >
-                      Priority: High to Low
+                      Highest Priority First
                     </button>
                     <button
                       type="button"
                       role="option"
                       data-value="priority_low"
                     >
-                      Priority: Low to High
+                      Lowest Priority First
                     </button>
                     <button type="button" role="option" data-value="status">
                       Status: A to Z
@@ -844,8 +930,7 @@
             event.key === "Enter" ||
             event.key === " "
           ) {
-            if (event.key !== "Enter" && event.key !== " ")
-              event.preventDefault();
+            event.preventDefault();
             open();
             const current =
               options.find((option) => option.dataset.value === hidden.value) ||

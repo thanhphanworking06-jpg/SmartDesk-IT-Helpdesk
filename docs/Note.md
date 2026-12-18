@@ -1,6 +1,6 @@
 # SmartDesk – IT Helpdesk Ticket Management System
 
-**Development Journal | Day 1–7**
+**Development Journal | Day 1–9**
 
 These notes preserve implementation decisions, important code examples, tests, bugs and lessons from each development day. Early-day examples describe historical versions and may not match the current code.
 
@@ -1526,8 +1526,148 @@ The application distinguishes `User`, `Admin` and `IT Support` roles, including 
 
 ---
 
-# Final Project Summary
+# Day 8 – Dashboard & Ticket Form Redesign
 
-SmartDesk progressed from a basic Flask/SQLite dashboard to a role-aware IT helpdesk prototype. It supports ticket CRUD, authentication, ticket search/filter/sort, statistics, support assignment, status changes, comments and activity history. The development process included database migrations, debugging, input validation, permission checks and automated testing.
+The redesign gave users a consistent place to find tickets, update a request and review its history. The dashboard kept the existing role-based views. IT Support staff could still find their assigned work under **My Assigned Tickets**.
 
-The project is suitable as a **local learning and portfolio demonstration**. It should not be described as production-ready until the outstanding security and manual verification tasks are completed.
+### 1. Page layout
+
+| File | What changed in the interface |
+| --- | --- |
+| `templates/index.html` | Sidebar navigation, four summary cards, search controls and a scrollable ticket table |
+| `templates/create_ticket.html` | Labelled fields, guidance for writing a ticket and a priority selector |
+| `templates/edit_ticket.html` | Priority and status controls alongside the ticket details |
+| `templates/ticket_detail.html` | Ticket details, comments, assignment, status controls and activity history grouped into sections |
+| `static/style.css` and `static/dropdown.js` | Shared styles and keyboard controls for custom dropdowns |
+
+### 2. How a dropdown submits a value
+
+On the edit page, the button shows the current selection. A hidden input carries the value sent to Flask. Selecting a new priority must update both. When the user reopens a ticket, the form should show the value saved in SQLite.
+
+The create form uses a native select. The dashboard has its own inline dropdown controller. Changes to the shared script therefore need separate checks on each page.
+
+---
+
+# Day 9 – Critical Priority, Assignment Filters & Workload
+
+### 1. What changed
+
+Earlier versions already supported assigning, reassigning and unassigning tickets. Day 9 added a way for admins to see how much work each technician has and find tickets that still need an assignee.
+
+- Added **Critical** above High for major outages.
+- Added an **Assigned To** filter with all assignments, unassigned tickets and individual IT Support accounts.
+- Added an admin-only **IT Support Workload** table. Selecting a technician's name opens their full ticket list.
+- Kept the summary cards and workload counts independent of the ticket list filters.
+
+### 2. One list of priority levels
+
+`app.py` defines the allowed values and exposes them to Jinja.
+
+```python
+PRIORITIES = ("Low", "Medium", "High", "Critical")
+app.jinja_env.globals["priorities"] = PRIORITIES
+```
+
+The create form defaults to Medium. The edit form selects the saved priority. Flask validates both submissions. An invalid priority returns HTTP 400. The dashboard sorts by an explicit ranking because alphabetical order would put Critical before Low when sorting from lowest to highest priority. Equal priorities show the newest ticket ID first.
+
+The existing `priority` column accepts text, so adding Critical did not require rebuilding the table. The dashboard and detail page display Critical in white on dark red.
+
+### 3. Workload calculation
+
+**Active = Open + In Progress.** Resolved tickets remain visible in the history but do not count towards active work. Unassigned tickets have no technician and can be found with the Unassigned filter.
+
+| Example action | Open | In Progress | Resolved | Active |
+| --- | ---: | ---: | ---: | ---: |
+| Starting workload | 1 | 1 | 1 | 2 |
+| Assign one new Open ticket | 2 | 1 | 1 | 3 |
+| Move that ticket to In Progress | 1 | 2 | 1 | 3 |
+| Resolve that ticket | 1 | 1 | 2 | 2 |
+
+The query starts with IT Support users and uses a `LEFT JOIN` so staff with zero tickets still appear. Counting only matching statuses prevents the empty row from adding a ticket. The following excerpt shows the active count.
+
+```sql
+SELECT u.id, u.name,
+       COUNT(CASE WHEN t.status IN ('Open', 'In Progress') THEN 1 END) AS active
+FROM users AS u
+LEFT JOIN tickets AS t ON t.assigned_to = u.id
+WHERE u.role = 'IT Support'
+GROUP BY u.id, u.name;
+```
+
+In `database.py`, a composite index on `tickets(assigned_to, status)` supports the workload query. Schema changes run in an explicit transaction so an error can roll them back.
+
+### 4. Permissions and filters
+
+| Role | Dashboard tickets | Assignment filter and workload | Status update on the detail page |
+| --- | --- | --- | --- |
+| Admin | All tickets | Available | Any ticket |
+| IT Support | Assigned to that account | Hidden | Assigned tickets |
+| User | Created by that account | Hidden | Unavailable |
+
+Flask checks the role stored in SQLite. A non-admin who adds `?assigned_to=4` to the URL still gets their usual ticket list. The detail page uses the backend's `can_update_status` flag. The Day 7 concern about edit and delete rights for tickets created by IT Support remains a separate review item.
+
+### 5. Debugging pytest collection
+
+The first full run stopped with `33 items / 3 errors`. Three older test modules imported `app.py` before a test fixture could configure `SMARTDESK_SECRET_KEY`. The 33 collected tests had not run yet.
+
+A test-only setup in a root-level `conftest.py` can supply a key before collection.
+
+```python
+import os
+import secrets
+
+os.environ.setdefault("SMARTDESK_SECRET_KEY", secrets.token_hex(32))
+```
+
+For a normal Flask session, configure the environment separately using the Day 7 PowerShell command. The test setup applies only to pytest.
+
+### 6. Automated test results
+
+```powershell
+python -m pytest -v
+```
+
+| Test module | Passed | Main coverage |
+| --- | ---: | --- |
+| `test_assignment.py` | 18 | Changes, audit records, permissions, invalid assignees, filters and workload |
+| `test_priority.py` | 15 | Creation, default priority, invalid input, editing, history, filtering and sorting |
+| `test_comments.py` | 9 | Comment permissions and validation |
+| `test_support_security.py` | 6 | IT Support permissions |
+| `test_authorization.py` | 4 | Ticket deletion permissions |
+| **Total** | **52** | **All five modules passed** |
+
+The local Windows run and the separate verification run both passed 52 tests. The verification run used temporary SQLite databases and produced one AnyIO plugin deprecation warning.
+
+### 7. Browser checks and limits
+
+Chromium ran against a separate Flask instance with temporary data. A Critical ticket was created, assigned, moved to In Progress, commented on, resolved and deleted. The assigned technician's active count changed from 2 to 3 and returned to 2 after resolution. Another technician received HTTP 403 when opening the ticket.
+
+The edit form retained Critical and In Progress after saving and reopening. Keyboard navigation, Escape, Tab and clicking outside the dropdown were checked. The dashboard had no page-level horizontal overflow at 390, 800, 1200 and 1440 pixels.
+
+Registration, login and logout were tested through HTTP requests. The login and registration page layouts were not available for visual verification. These checks did not use the Windows machine's running server or its live database.
+
+### 8. GitHub checkpoint
+
+The Day 9 push has not been confirmed. Review the staged files before committing. Keep `helpdesk.db`, `.env`, local keys and virtual environments out of Git.
+
+```powershell
+git status
+git diff --cached --stat
+```
+
+After pushing, compare the current commit with the remote branch.
+
+```powershell
+git rev-parse HEAD
+git ls-remote origin refs/heads/main
+```
+
+Matching commit hashes confirm that the local commit is at the tip of the remote main branch.
+
+---
+
+# Project Summary Through Day 9
+
+SmartDesk is a Flask and SQLite helpdesk prototype with role-based ticket views, assignment, comments, history, priority filters and workload reporting. All 52 automated tests passed. Remaining checks include the authentication page layouts, the Day 9 GitHub push and the security review identified on Day 7.
+
+**Planned for Day 10** — Define SLA targets by priority, calculate due dates and show overdue tickets.
