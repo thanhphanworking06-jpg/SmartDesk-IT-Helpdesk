@@ -1,6 +1,6 @@
 # SmartDesk – IT Helpdesk Ticket Management System
 
-**Development Journal | Day 1–9**
+**Development Journal | Day 1–10**
 
 These notes preserve implementation decisions, important code examples, tests, bugs and lessons from each development day. Early-day examples describe historical versions and may not match the current code.
 
@@ -1648,26 +1648,105 @@ Registration, login and logout were tested through HTTP requests. The login and 
 
 ### 8. GitHub checkpoint
 
-The Day 9 push has not been confirmed. Review the staged files before committing. Keep `helpdesk.db`, `.env`, local keys and virtual environments out of Git.
-
-```powershell
-git status
-git diff --cached --stat
-```
-
-After pushing, compare the current commit with the remote branch.
-
-```powershell
-git rev-parse HEAD
-git ls-remote origin refs/heads/main
-```
-
-Matching commit hashes confirm that the local commit is at the tip of the remote main branch.
+Commit `faf2cbb` combined the Day 8 interface redesign with the Day 9 changes. The push to `origin/main` succeeded and the working tree was clean.
 
 ---
 
-# Project Summary Through Day 9
+# Day 10 – Resolution SLA & Deadline Management
 
-SmartDesk is a Flask and SQLite helpdesk prototype with role-based ticket views, assignment, comments, history, priority filters and workload reporting. All 52 automated tests passed. Remaining checks include the authentication page layouts, the Day 9 GitHub push and the security review identified on Day 7.
+SmartDesk now tracks the time from ticket creation to resolution. The dashboard shows which requests need attention, and the detail page shows the deadline and the time taken to resolve a ticket.
 
-**Planned for Day 10** — Define SLA targets by priority, calculate due dates and show overdue tickets.
+### 1. Resolution targets
+
+These project defaults count elapsed hours, including weekends. They measure resolution time and do not track first response.
+
+| Priority | Target | Example deadline for a ticket opened Friday at 14:00 in Perth |
+| --- | ---: | --- |
+| Critical | 4 hours | Friday 18:00 |
+| High | 8 hours | Friday 22:00 |
+| Medium | 24 hours | Saturday 14:00 |
+| Low | 72 hours | Monday 14:00 |
+
+### 2. Database migration and ticket lifecycle
+
+`database.py` adds nullable `due_at` and `resolved_at` timestamps and an index for active deadlines. SQLite stores UTC timestamps. Flask converts deadlines and resolution times to Perth time (AWST, UTC+8).
+
+- **Migration.** Existing Open and In Progress tickets get deadlines based on their original creation times. An older ticket may already be overdue. Previously resolved tickets without reliable history stay ungraded.
+- **Creation.** The insert trigger adds the target duration to `created_at`.
+- **Priority change.** An active ticket keeps its original start time. Changing priority after resolution preserves the recorded deadline and result.
+- **Resolution.** The status trigger records the current UTC time. A repeat submission with the same status does not reset the timestamp.
+- **Reopening.** SmartDesk clears the resolution timestamp and recalculates the deadline from the original creation time and current priority. The ticket leaves the compliance calculation until it is resolved again.
+
+### 3. Status rules in app.py
+
+| Display | Rule |
+| --- | --- |
+| On Track | More than 3,600 seconds remain |
+| Due Soon | Between 0 and 3,600 seconds remain, inclusive |
+| Overdue | The deadline has passed and the ticket is active |
+| Met SLA | Resolved at or before the deadline |
+| Breached SLA | Resolved after the deadline |
+| SLA unavailable | The backend returned `Unknown` because timing data was missing or invalid |
+
+For a ticket due at 14:00:00, resolution at 14:00:00 meets the target. Resolution at 14:00:01 breaches it.
+
+**Compliance (%) = 100 × Met SLA / (Met SLA + Breached SLA).** The dashboard rounds to one decimal place. Two on-time resolutions and one late resolution give 66.7%. When there are no graded resolutions, the dashboard displays a dash. Active and ungraded tickets do not affect this percentage.
+
+The summary uses all tickets visible to the signed-in account before search and list filters. Admins see all tickets, users see their own, and IT Support staff see assigned work.
+
+### 4. Dashboard, detail page and countdown
+
+| File | Responsibility |
+| --- | --- |
+| `templates/index.html` | Summary counts, compliance, per-ticket deadlines and countdowns |
+| `templates/ticket_detail.html` | Deadline, status, resolution time and elapsed duration |
+| `static/style.css` | Shared colours, numeric spacing and responsive layout |
+| `static/sla.js` | One shared countdown controller for both pages |
+
+The server supplies signed seconds remaining. The browser subtracts elapsed time from this starting value, so a delayed timer callback does not lose a second on every tick. When a hidden tab becomes visible, the script recalculates the display.
+
+Durations below 24 hours use hours, minutes and seconds. Longer durations use days, hours and minutes. For example, 246:26:10 late appears as **10d 6h 26m overdue**.
+
+Countdowns and active ticket labels change while the page is open. Summary counts and changes made by other users require a page reload. A resolved ticket shows its recorded duration instead of an active countdown.
+
+### 5. Automated verification
+
+`test_sla.py` uses temporary SQLite files. The tests cover the following cases.
+
+| Coverage | Passed |
+| --- | ---: |
+| Four priorities across New Year | 4 |
+| Warning thresholds for Open and In Progress | 8 |
+| Before, exactly at and after the resolution deadline | 3 |
+| Perth date rollover | 1 |
+| Priority changes and reopening | 1 |
+| Repeated migration of an older database | 1 |
+| Missing results and percentage rounding | 2 |
+| Role visibility and summary independence from filters | 4 |
+| **New SLA tests** | **24** |
+
+The separate verification environment passed all 76 tests across six modules, including the previous 52 tests. AnyIO emitted one pytest deprecation warning. During test development, the status trigger overwrote a fixed completion time. The fixture now sets the historical timestamp after the status change, keeping boundary checks deterministic.
+
+Chromium checks covered automatic transitions to Overdue, resolved and ungraded states, the duration format, consistent badge colours and page widths from 360 to 1440 pixels.
+
+### 6. Local verification and publication
+
+In PowerShell, run these commands from the project root with the virtual environment active. Older tests import Flask during collection, so configure the key before starting pytest.
+
+```powershell
+if (-not $env:SMARTDESK_SECRET_KEY) {
+    $env:SMARTDESK_SECRET_KEY = python -c "import secrets; print(secrets.token_hex(32))"
+}
+python -m pytest -q
+git status --short --branch
+```
+
+The local database initialization succeeded. The full Windows test run and Day 10 GitHub push still need confirmation. Keep the live database, environment files and secrets out of Git.
+
+---
+
+# Project Summary Through Day 10
+
+SmartDesk now combines role-based support workflows, assignment history, workload reporting and resolution deadlines. Before production use, review the authorization and CSRF items recorded on Day 7 and verify the registration and login page layouts.
+
+**Planned for Day 11** — Email notifications for ticket updates.

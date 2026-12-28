@@ -505,6 +505,27 @@
           padding: 16px;
         }
       }
+      .sla-summary h2 { margin-bottom: 6px; }
+      .sla-summary p { color: #475569; font-size: 13px; margin: 0 0 18px; }
+      .sla-summary > small { display: block; margin-top: 12px; color: #475569; }
+      .sla-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(145px,100%),1fr)); gap: 14px; margin: 0; }
+      .sla-grid div { padding: 12px 14px; border-radius: 10px; }
+      .sla-grid dt { font-size: 13px; font-weight: 600; }
+      .sla-grid dd { margin: 6px 0 0; font-size: 23px; font-weight: 700; }
+      .sla-grid .compliance { background: #eff6ff; color: #1e40af; }
+      .sla-line { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+      .sla-line small { font-variant-numeric: tabular-nums; font-size: 13px; }
+      .sla-cell time { display: block; margin-top: 6px; color: #475569; font-size: 12px; white-space: nowrap; }
+      .sla-chip { background: #f1f5f9; color: #475569; }
+      [data-state="On Track"], [data-state="Met SLA"] { background: #dcfce7; color: #166534; }
+      [data-state="Due Soon"] { background: #fef3c7; color: #92400e; }
+      [data-state="Overdue"], [data-state="Breached SLA"] { background: #fee2e2; color: #991b1b; }
+      .ticket-table .sla-cell { min-width: 220px; }
+      @media (max-width: 600px) {
+        .sla-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 8px; }
+        .sla-grid div { padding: 10px; }
+        .sla-grid dd { font-size: 19px; }
+      }
     </style>
   </head>
   <body>
@@ -559,6 +580,24 @@
             <h3>Resolved</h3>
             <p>{{ stats['resolved'] or 0 }}</p>
           </div>
+        </section>
+
+        {% set counts = sla_stats.counts %}
+        <section class="card sla-summary" aria-labelledby="sla-title">
+          <h2 id="sla-title">Resolution SLA</h2>
+          <p>All tickets you can view at page load, before filters. Due Soon means one hour or less remains.</p>
+          <dl class="sla-grid">
+            <div class="compliance">
+              <dt>Compliance</dt>
+              <dd>{{ (sla_stats.compliance|string ~ '%') if sla_stats.graded else '—' }}</dd>
+            </div>
+            {% for label in ['On Track', 'Due Soon', 'Overdue', 'Met SLA', 'Breached SLA', 'Unknown'] %}
+            {% if label != 'Unknown' or counts[label] %}
+            <div data-state="{{ label }}"><dt>{{ 'SLA unavailable' if label == 'Unknown' else label }}</dt><dd>{{ counts[label] }}</dd></div>
+            {% endif %}
+            {% endfor %}
+          </dl>
+          <small>{{ counts['Met SLA'] }} of {{ sla_stats.graded }} assessed resolutions met the deadline. Tickets without SLA data are excluded.</small>
         </section>
 
         {% if current_role == 'Admin' %}
@@ -802,6 +841,7 @@
                 <tr>
                   <th>ID</th>
                   <th>Title</th>
+                  <th>Resolution SLA · Perth</th>
                   <th>Description</th>
                   <th>Status</th>
                   <th>Priority</th>
@@ -815,6 +855,20 @@
                 <tr>
                   <td>#{{ ticket.id }}</td>
                   <td><strong>{{ ticket.title }}</strong></td>
+                  {% set sla = ticket.sla %}
+                  <td class="sla-cell">
+                    <div class="sla-line"{% if sla.remaining_seconds is not none %} data-seconds="{{ sla.remaining_seconds }}"{% endif %}>
+                      <span class="badge sla-chip" data-state="{{ sla.status }}">{{ 'SLA unavailable' if sla.status == 'Unknown' else sla.status }}</span>
+                      {% if sla.remaining_seconds is not none %}
+                      <small>{% set sec = sla.remaining_seconds|abs %}{% if sec >= 86400 %}{{ sec // 86400 }}d {{ sec // 3600 % 24 }}h {{ sec // 60 % 60 }}m{% else %}{{ '%02d:%02d:%02d'|format(sec // 3600, sec // 60 % 60, sec % 60) }}{% endif %} {{ 'overdue' if sla.remaining_seconds < 0 else 'left' }}</small>
+                      {% elif sla.resolution_seconds is not none %}
+                      <small>Resolved in {{ sla.resolution_seconds // 3600 }}h {{ (sla.resolution_seconds % 3600) // 60 }}m {{ sla.resolution_seconds % 60 }}s</small>
+                      {% endif %}
+                    </div>
+                    {% if sla.due_iso %}
+                    <time datetime="{{ sla.due_iso }}">Due {{ sla.due_local }}</time>
+                    {% endif %}
+                  </td>
                   <td
                     class="ticket-description"
                     title="{{ ticket.description }}"
@@ -864,7 +918,7 @@
                 </tr>
                 {% else %}
                 <tr>
-                  <td colspan="8" class="empty-state">No tickets found.</td>
+                  <td colspan="9" class="empty-state">No tickets found.</td>
                 </tr>
                 {% endfor %}
               </tbody>
@@ -874,6 +928,7 @@
       </main>
     </div>
 
+    <script defer src="{{ url_for('static', filename='sla.js', v='2') }}"></script>
     <script>
       /* Custom dropdowns: update GET form values and restore selected labels. */
       document.querySelectorAll("[data-select]").forEach((select) => {

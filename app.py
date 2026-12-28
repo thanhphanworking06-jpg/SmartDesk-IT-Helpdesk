@@ -8,6 +8,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
 import os
 from functools import wraps
+from datetime import datetime, timedelta, timezone
 
 # Import database functions
 from database import get_connection, init_db
@@ -54,6 +55,76 @@ def login_required(view_function):
         return view_function(*args, **kwargs)
 
     return wrapper
+
+# SQLite CURRENT_TIMESTAMP is UTC with second precision.
+SLA_WARNING_SECONDS = 3600
+PERTH = timezone(timedelta(hours=8), "AWST")
+
+
+def _utc_time(value):
+    if not value:
+        return None
+    try:
+        stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if stamp.tzinfo is None:
+            return stamp.replace(tzinfo=timezone.utc)
+        return stamp.astimezone(timezone.utc)
+    except (ValueError, OverflowError):
+        return None
+
+
+def ticket_sla(ticket, now):
+    """Evaluate a ticket at a single UTC instant. Missing history stays ungraded."""
+    data = dict(ticket)
+    due = _utc_time(data.get("due_at"))
+    done = _utc_time(data.get("resolved_at"))
+    start = _utc_time(data.get("created_at"))
+    result = {
+        "status": "Unknown", "remaining_seconds": None, "resolution_seconds": None,
+        "due_iso": due.isoformat() if due else None,
+        "due_local": due.astimezone(PERTH).strftime("%d %b %Y, %H:%M AWST") if due else None,
+        "resolved_local": None,
+    }
+    if data["status"] == "Resolved":
+        if not done or (start and done < start):
+            return result
+        result["resolved_local"] = done.astimezone(PERTH).strftime("%d %b %Y, %H:%M AWST")
+        if start:
+            result["resolution_seconds"] = int((done - start).total_seconds())
+        if due:
+            result["status"] = "Met SLA" if done <= due else "Breached SLA"
+    elif due and data["status"] in ("Open", "In Progress"):
+        seconds = int((due - now).total_seconds())
+        result["remaining_seconds"] = seconds
+        if now > due:
+            result["status"] = "Overdue"
+        elif seconds <= SLA_WARNING_SECONDS:
+            result["status"] = "Due Soon"
+        else:
+            result["status"] = "On Track"
+    return result
+
+
+def sla_summary(rows, now):
+    """Count only tickets visible to the current account, before list filters."""
+    counts = {label: 0 for label in (
+        "On Track", "Due Soon", "Overdue", "Met SLA", "Breached SLA", "Unknown"
+    )}
+    for row in rows:
+        counts[ticket_sla(row, now)["status"]] += 1
+    graded = counts["Met SLA"] + counts["Breached SLA"]
+    return {
+        "counts": counts,
+        "graded": graded,
+        "compliance": round(100 * counts["Met SLA"] / graded, 1) if graded else None,
+    }
+
+
+def with_sla(row, now):
+    ticket = dict(row)
+    ticket["sla"] = ticket_sla(ticket, now)
+    return ticket
+
 
 def get_support_workload(connection):
     """Count all tickets per technician, including staff with no assignments."""
@@ -154,6 +225,14 @@ def home():
         """, (*list_params, f"%{search}%", f"%{search}%",
               status_filter, status_filter, priority_filter, priority_filter)).fetchall()
 
+        now = datetime.now(timezone.utc).replace(microsecond=0)
+        tickets = [with_sla(row, now) for row in tickets]
+        # Reuse the same visibility rule as the dashboard totals.
+        sla_stats = sla_summary(connection.execute(f"""
+            SELECT t.status, t.created_at, t.due_at, t.resolved_at
+            FROM tickets AS t WHERE {visibility_sql}
+        """, visibility_params), now)
+
         stats = connection.execute(f"""
             SELECT COUNT(*) AS total,
                    SUM(CASE WHEN t.status = 'Open' THEN 1 ELSE 0 END) AS open,
@@ -169,7 +248,7 @@ def home():
         "index.html", tickets=tickets, search=search,
         status_filter=status_filter, priority_filter=priority_filter,
         assigned_to_filter=assigned_to_filter, support_workload=support_workload,
-        sort_by=sort_by, stats=stats, current_role=current_role
+        sort_by=sort_by, stats=stats, sla_stats=sla_stats, current_role=current_role
     )
 
 # Display and process the Create Ticket form
@@ -310,7 +389,7 @@ def ticket_detail(ticket_id):
 
     return render_template(
         "ticket_detail.html",
-        ticket=ticket,
+        ticket=with_sla(ticket, datetime.now(timezone.utc).replace(microsecond=0)),
         current_role=current_role,
         support_users=support_users,
         can_update_status=(

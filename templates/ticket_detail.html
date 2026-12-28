@@ -264,6 +264,21 @@
                 grid-template-columns: 1fr;
             }
         }
+        .resolution-sla { margin-bottom: 22px; }
+        .resolution-sla dl {
+            display: flex; flex-wrap: wrap; gap: 16px 36px; margin: 16px 0 0;
+        }
+        .resolution-sla dt { font-size: 13px; color: #475569; margin-bottom: 6px; }
+        .resolution-sla dd { margin: 0; color: #172033; font-size: 15px; font-weight: 600; }
+        .resolution-sla h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .resolution-sla .sla-chip { background: #f1f5f9; color: #475569; }
+        .resolution-sla [data-state="On Track"],
+        .resolution-sla [data-state="Met SLA"] { background: #dcfce7; color: #166534; }
+        .resolution-sla [data-state="Due Soon"] { background: #fef3c7; color: #92400e; }
+        .resolution-sla [data-state="Overdue"],
+        .resolution-sla [data-state="Breached SLA"] { background: #fee2e2; color: #991b1b; }
+        .resolution-sla small { font-size: 16px; font-variant-numeric: tabular-nums; }
+        .resolution-sla p { margin: 12px 0 0; font-size: 14px; color: #475569; }
     </style>
 </head>
 <body>
@@ -297,6 +312,40 @@
                     <p>View ticket details, support updates, and activity history.</p>
                 </header>
 
+                {% set sla = ticket.sla %}
+                <section class="detail-card resolution-sla sla-line" aria-labelledby="sla-title"
+                         {% if sla.remaining_seconds is not none %}data-seconds="{{ sla.remaining_seconds }}"{% endif %}>
+                    <h2 id="sla-title">Resolution SLA
+                        <span class="detail-badge sla-chip" data-state="{{ sla.status }}" role="status">{{ 'SLA unavailable' if sla.status == 'Unknown' else sla.status }}</span>
+                    </h2>
+                    <dl>
+                        <div>
+                            <dt>Deadline · Perth</dt>
+                            <dd>
+                                {% if sla.due_iso %}
+                                <time datetime="{{ sla.due_iso }}">{{ sla.due_local }}</time>
+                                {% else %}Unavailable{% endif %}
+                            </dd>
+                        </div>
+                        {% if sla.remaining_seconds is not none %}
+                        <div>
+                            <dt>Time to deadline</dt>
+                            <dd><small role="timer">{% set sec = sla.remaining_seconds|abs %}{% if sec >= 86400 %}{{ sec // 86400 }}d {{ sec // 3600 % 24 }}h {{ sec // 60 % 60 }}m{% else %}{{ '%02d:%02d:%02d'|format(sec // 3600, sec // 60 % 60, sec % 60) }}{% endif %} {{ 'overdue' if sla.remaining_seconds < 0 else 'left' }}</small></dd>
+                        </div>
+                        {% endif %}
+                        {% if sla.resolved_local %}
+                        <div><dt>Resolved · Perth</dt><dd>{{ sla.resolved_local }}</dd></div>
+                        {% endif %}
+                        {% if sla.resolution_seconds is not none %}
+                        {% set duration = sla.resolution_seconds %}
+                        <div><dt>Resolution time</dt><dd>{{ duration // 3600 }}h {{ (duration % 3600) // 60 }}m {{ duration % 60 }}s</dd></div>
+                        {% endif %}
+                    </dl>
+                    {% if sla.status == 'Unknown' %}
+                    <p>Timing data is incomplete. This ticket is excluded from SLA compliance.</p>
+                    {% endif %}
+                </section>
+
                 <div class="detail-grid">
                     <div class="detail-column">
                         <!-- Ticket information -->
@@ -321,7 +370,7 @@
                                     <span class="meta-value">{{ ticket.created_by }}</span>
                                 </div>
                                 <div>
-                                    <span class="detail-label">Created At</span>
+                                    <span class="detail-label">Created At (UTC)</span>
                                     <span class="meta-value">{{ ticket.created_at }}</span>
                                 </div>
                                 <div>
@@ -435,5 +484,6 @@
     <!-- Shared SmartDesk custom dropdown controller -->
     <script src="{{ url_for('static', filename='dropdown.js') }}"></script>
 
+    <script defer src="{{ url_for('static', filename='sla.js', v='2') }}"></script>
 </body>
 </html>

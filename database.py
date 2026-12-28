@@ -22,6 +22,63 @@ def _get_columns(connection, table_name):
     }
 
 
+def _install_sla(connection):
+    """Store UTC timestamps. Targets are elapsed hours, including weekends."""
+    columns = _get_columns(connection, "tickets")
+    for field in ("due_at", "resolved_at"):
+        if field not in columns:
+            connection.execute(f"ALTER TABLE tickets ADD COLUMN {field} TIMESTAMP")
+
+    # Use the creation time as the anchor even after a priority change.
+    deadline = """datetime(created_at, CASE priority
+        WHEN 'Critical' THEN '+4 hours'
+        WHEN 'High' THEN '+8 hours'
+        WHEN 'Medium' THEN '+24 hours'
+        WHEN 'Low' THEN '+72 hours'
+    END)"""
+
+    # Do not invent a resolution time or grade previously resolved tickets.
+    if "due_at" not in columns:
+        connection.execute(f"""
+            UPDATE tickets SET due_at = {deadline}
+            WHERE status IN ('Open', 'In Progress') AND due_at IS NULL
+        """)
+
+    # Reinstall only our own triggers to pick up changes to the targets.
+    connection.execute("DROP TRIGGER IF EXISTS smartdesk_sla_insert")
+    connection.execute("DROP TRIGGER IF EXISTS smartdesk_sla_update")
+    connection.execute(f"""
+        CREATE TRIGGER smartdesk_sla_insert AFTER INSERT ON tickets
+        BEGIN
+            UPDATE tickets
+            SET due_at = {deadline},
+                resolved_at = CASE WHEN NEW.status = 'Resolved'
+                                   THEN COALESCE(NEW.resolved_at, CURRENT_TIMESTAMP) END
+            WHERE id = NEW.id;
+        END
+    """)
+    connection.execute(f"""
+        CREATE TRIGGER smartdesk_sla_update AFTER UPDATE OF priority, status ON tickets
+        WHEN NEW.status IS NOT OLD.status OR NEW.priority IS NOT OLD.priority
+        BEGIN
+            UPDATE tickets
+            SET due_at = CASE
+                    WHEN OLD.status = 'Resolved' AND NEW.status = 'Resolved' THEN OLD.due_at
+                    WHEN OLD.status = 'Resolved' OR NEW.priority IS NOT OLD.priority OR OLD.due_at IS NULL THEN {deadline}
+                    ELSE OLD.due_at END,
+                resolved_at = CASE
+                    WHEN NEW.status <> 'Resolved' THEN NULL
+                    WHEN OLD.status = 'Resolved' THEN OLD.resolved_at
+                    ELSE CURRENT_TIMESTAMP END
+            WHERE id = NEW.id;
+        END
+    """)
+    connection.execute("""
+        CREATE INDEX IF NOT EXISTS idx_tickets_due_at ON tickets(due_at)
+        WHERE status IN ('Open', 'In Progress')
+    """)
+
+
 def init_db():
     """Create missing tables and apply backward-compatible schema migrations.
 
@@ -118,6 +175,7 @@ def init_db():
             ON ticket_activities(ticket_id)
         """)
 
+        _install_sla(connection)
         connection.commit()
         print("SmartDesk database initialized successfully.")
     except sqlite3.Error:

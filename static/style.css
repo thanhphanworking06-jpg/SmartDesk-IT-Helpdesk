@@ -490,3 +490,78 @@ select#priority option[value="Critical"] {
         background: #eff6ff;
     }
 }
+
+/* Day 10: shared resolution SLA palette and typography. */
+.sla-grid, .sla-line {
+    --sla-bg: #f1f5f9;
+    --sla-ink: #475569;
+    --sla-accent: #64748b;
+    font-variant-numeric: tabular-nums;
+}
+
+:is(.sla-grid, .sla-line) :is([data-state="On Track"], [data-state="Met SLA"]) {
+    --sla-bg: #dcfce7;
+    --sla-ink: #166534;
+    --sla-accent: #15803d;
+}
+
+:is(.sla-grid, .sla-line) [data-state="Due Soon"] {
+    --sla-bg: #fef3c7;
+    --sla-ink: #92400e;
+    --sla-accent: #b45309;
+}
+
+:is(.sla-grid, .sla-line) :is([data-state="Overdue"], [data-state="Breached SLA"]) {
+    --sla-bg: #fee2e2;
+    --sla-ink: #991b1b;
+    --sla-accent: #b91c1c;
+}
+
+.sla-summary .sla-grid [data-state],
+.sla-line .sla-chip[data-state] {
+    color: var(--sla-ink);
+    background-color: var(--sla-bg);
+}
+
+.sla-line .sla-chip[data-state] {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    font-size: 12px;
+    line-height: 1.4;
+    font-weight: 700;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+
+.sla-line .sla-chip::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sla-accent);
+}
+
+.sla-summary .sla-grid > div {
+    border-inline-start: 3px solid var(--sla-accent);
+    overflow-wrap: anywhere;
+}
+.sla-summary .sla-grid .compliance { --sla-accent: #2563eb; }
+.sla-summary .sla-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sla-summary :is(p, small), .resolution-sla p { line-height: 1.5; }
+.sla-cell .sla-line small, .resolution-sla [role="timer"] { font-weight: 600; }
+.sla-cell [data-state="Overdue"] + small,
+.resolution-sla:has([data-state="Overdue"]) [role="timer"] { color: #991b1b; }
+.sla-cell [data-state="Due Soon"] + small,
+.resolution-sla:has([data-state="Due Soon"]) [role="timer"] { color: #92400e; }
+.resolution-sla.sla-line dl { gap: 16px 32px; }
+.resolution-sla.sla-line dd { line-height: 1.5; overflow-wrap: anywhere; }
+
+@media (min-width: 1320px) {
+    .sla-summary .sla-grid { grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); }
+}
+@media (max-width: 600px) {
+    .sla-summary .sla-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .resolution-sla.sla-line dl { display: grid; grid-template-columns: 1fr; gap: 12px; }
+}
