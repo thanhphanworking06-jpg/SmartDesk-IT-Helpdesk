@@ -1,6 +1,6 @@
 # SmartDesk – IT Helpdesk Ticket Management System
 
-**Development Journal | Day 1–10**
+**Development Journal | Day 1–11**
 
 These notes preserve implementation decisions, important code examples, tests, bugs and lessons from each development day. Early-day examples describe historical versions and may not match the current code.
 
@@ -1741,12 +1741,75 @@ python -m pytest -q
 git status --short --branch
 ```
 
-The local database initialization succeeded. The full Windows test run and Day 10 GitHub push still need confirmation. Keep the live database, environment files and secrets out of Git.
+The local database initialized successfully. Git reported a clean working tree on main, in sync with origin/main. The Day 11 Windows run subsequently passed the entire suite, including the 24 SLA tests.
 
 ---
 
-# Project Summary Through Day 10
+# Day 11 – Email Notifications
 
-SmartDesk now combines role-based support workflows, assignment history, workload reporting and resolution deadlines. Before production use, review the authorization and CSRF items recorded on Day 7 and verify the registration and login page layouts.
+### 1. From ticket changes to email
 
-**Planned for Day 11** — Email notifications for ticket updates.
+SQLite triggers create queue records in the same transaction as the ticket change. If a change is rolled back, its notification is rolled back too. The Flask request can finish without waiting for Gmail. A separate worker checks the queue and handles delivery.
+
+| Event | Recipient |
+| --- | --- |
+| Ticket created | Ticket owner |
+| Assigned or reassigned | Newly assigned IT Support account |
+| Status changed or resolved | Ticket owner, with one event for resolution |
+| New comment | Owner and assigned technician, excluding the author |
+| SLA due within one hour | Assigned technician |
+| SLA overdue | Assigned technician, if any, and administrators |
+
+The worker scans every 60 seconds while running. A ticket that passes the deadline between scans may go directly to Overdue. The database uses a unique ticket, event type, event key and recipient combination to avoid duplicate queue entries. SLA alerts use the deadline as their event key. Deleting a ticket removes its notification records.
+
+### 2. Implementation
+
+| File | Responsibility |
+| --- | --- |
+| `database.py` | Queue schema, triggers and indexes |
+| `setup_env.py` | Local setup, secret generation and dotenv configuration |
+| `email_service.py` | Recipient checks, plain text and HTML messages, SMTP delivery and attempt tracking |
+| `templates/email_template.html` | Email layout with dynamic colours and escaped attributes |
+| `app.py`, `templates/index.html`, `templates/notifications.html` | Admin-only notification history, filters, pagination and read-only previews |
+| `notification_worker.py` | One-off or continuous scans, SLA alerts and isolated self-test |
+| `test_notifications.py` | Temporary SQLite databases and mocked SMTP tests |
+
+### 3. Local workflow
+
+Keep credentials in the local `.env` file. Only the blank `.env.example` belongs in Git. The default mode is `SMARTDESK_EMAIL_MODE=preview`. Run commands from the project root with the virtual environment active.
+
+```powershell
+python email_service.py --preview ticket_created
+python notification_worker.py --once
+python -m pytest -q
+```
+
+The first command writes a fictional HTML preview. The second scans real local tickets and can add or cancel SLA alerts, but sends no mail. Pending previews stay pending with zero delivery attempts. The admin page shows creation times in UTC.
+
+The separate `python notification_worker.py --test-self` command sends one real email to the configured sender, even in preview mode. It bypasses the queue. Live queue delivery requires both SMTP mode and the worker's explicit send option. Check every pending recipient before enabling it, especially on databases containing demo accounts.
+
+### 4. Troubleshooting and delivery limits
+
+- VS Code flagged nine CSS diagnostics where Jinja expressions were embedded in inline styles. Rendering the attributes with Jinja's xmlattr filter cleared the diagnostics. All seven email layouts matched the earlier renders at two screen widths.
+- The worker rechecks recipient eligibility before sending. It skips rows already marked sent. Failed rows and interrupted sending rows require review before any manual retry because SMTP acceptance can be uncertain.
+- The history page is restricted to admins. A preview renders the current template without submitting a message or changing its attempt count.
+
+### 5. Verification
+
+| Check | Result |
+| --- | --- |
+| Ticket #18 | Five pending notifications for creation, assignment, status change, comment and resolution. All had zero attempts. |
+| Gmail self-test | Received in the sender's inbox. No ticket content was included. |
+| Existing tests | 52 core and priority tests plus 24 SLA tests passed. |
+| Notification tests | 21 passed, including role checks, SLA recipients, preview isolation and duplicate prevention. |
+| Full test suite | 97 passed on Windows and in the separate verification environment. The latter reported one AnyIO deprecation warning. |
+
+SMTP delivery of queued ticket messages was tested with a mock. The Gmail self-test confirms the sender connection only. Live delivery to other recipients remains unverified.
+
+---
+
+# Project Summary Through Day 11
+
+SmartDesk now supports ticket workflows, workload reporting, resolution deadlines and an email queue with admin previews. Before production use, review authorization, CSRF protection, recipient verification and recovery of interrupted deliveries.
+
+**Planned for Day 12** — Analytics and reporting.

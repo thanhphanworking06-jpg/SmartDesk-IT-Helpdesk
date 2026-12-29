@@ -537,6 +537,9 @@
           <a href="{{ url_for('home') }}" class="active" aria-current="page"
             >Dashboard</a
           >
+          {% if current_role == 'Admin' %}
+          <a href="{{ url_for('notifications') }}">Email Notifications</a>
+          {% endif %}
           <a href="{{ url_for('create_ticket') }}">+ Create Ticket</a>
         </nav>
         {% if session.get('user_id') %}

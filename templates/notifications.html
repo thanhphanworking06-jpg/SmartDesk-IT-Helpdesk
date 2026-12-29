@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Email Notifications · SmartDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <style>
+    body{background:#f4f7fb;color:#172033;font:15px/1.5 "Segoe UI",Arial,sans-serif;margin:0}
+    h1{margin:0;font-size:28px} p{color:#475569;margin:6px 0 22px}
+    main a{color:#1d4ed8;font-weight:600;text-decoration:none}main a:hover{text-decoration:underline}
+    .tabs,header,footer{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+    header{justify-content:space-between}.tabs{margin-bottom:18px}
+    .tabs a,.state,.mode{border-radius:9px;padding:6px 10px;background:#eff6ff;font-size:13px;font-weight:600}
+    .tabs a[aria-current]{background:#1d4ed8;color:white}
+    .state{background:#eef2f7}.sent{background:#dcfce7;color:#166534}.pending{background:#fef3c7;color:#92400e}
+    .failed{background:#fee2e2;color:#991b1b}.sending,.mode{background:#dbeafe;color:#1e40af}
+    .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px}
+    th,td{text-align:left;padding:13px 10px;border-bottom:1px solid #e2e8f0}
+    th{font-size:13px;color:#475569;background:#f8fafc}td{font-size:14px;overflow-wrap:anywhere;max-width:240px}
+    small{display:block;color:#64748b;margin-top:4px}footer{justify-content:space-between;margin-top:16px}
+    @media(max-width:768px){.app-layout{flex-direction:column}.sidebar{width:100%}.main-content{width:100%;padding:16px}}
+  </style>
+</head>
+<body>
+<div class="app-layout">
+  <aside class="sidebar">
+    <div class="brand">Smart<span>Desk</span></div>
+    <nav aria-label="Main navigation">
+      <a href="{{ url_for('home') }}">Dashboard</a>
+      <a class="active" href="{{ url_for('notifications') }}" aria-current="page">Email Notifications</a>
+      <a href="{{ url_for('create_ticket') }}">+ Create Ticket</a>
+    </nav>
+    <form method="post" action="{{ url_for('logout') }}"><button class="logout-btn">Logout</button></form>
+  </aside>
+  <main class="main-content">
+    <header><h1>Email Notifications</h1><span class="mode">{{ 'Preview mode' if mode == 'preview' else 'SMTP mode' if mode == 'smtp' else 'Check settings' }}</span></header>
+    <p>Review ticket updates and delivery attempts. Opening a preview never sends an email.</p>
+    <section class="card">
+      <nav class="tabs" aria-label="Delivery status">
+        <a href="{{ url_for('notifications') }}" {% if not state %}aria-current="page"{% endif %}>All · {{ counts.values()|sum }}</a>
+        {% for item in states %}
+        <a href="{{ url_for('notifications', state=item) }}" {% if state == item %}aria-current="page"{% endif %}>{{ item|capitalize }} · {{ counts.get(item, 0) }}</a>
+        {% endfor %}
+      </nav>
+      <div class="scroll">
+        <table aria-label="Notification history">
+          <thead><tr><th>Event</th><th>Recipient</th><th>Delivery</th><th>Attempts</th><th>Created (UTC)</th><th>Message</th></tr></thead>
+          <tbody>
+          {% for row in rows %}
+          <tr>
+            <td><a href="{{ url_for('ticket_detail',ticket_id=row.ticket_id) }}">#{{ row.ticket_id }}</a> {{ events[row.event_type] }}</td>
+            <td>{{ row.recipient }}</td>
+            <td><span class="state {{ row.delivery_status }}">{{ row.delivery_status|capitalize }}</span>
+              {% if row.last_error %}<small>{{ row.last_error }}</small>{% endif %}
+              {% if row.sent_at %}<small>{{ row.sent_at }} UTC</small>{% endif %}</td>
+            <td>{{ row.attempts }}</td><td>{{ row.created_at }}</td>
+            <td><a href="{{ url_for('notification_preview',notification_id=row.id) }}" target="_blank" rel="noopener">Preview</a></td>
+          </tr>
+          {% else %}
+          <tr><td colspan="6">{{ 'No notifications with this status.' if state else 'No notifications yet. Create a new ticket to see its first notification.' }}</td></tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <footer>
+        {% if page > 1 %}<a href="{{ url_for('notifications',state=state,page=page-1) }}">Previous</a>{% endif %}
+        <small>Page {{ page }} · Times in UTC</small>
+        {% if more %}<a href="{{ url_for('notifications',state=state,page=page+1) }}">Next</a>{% endif %}
+      </footer>
+    </section>
+  </main>
+</div>
+</body>
+</html>

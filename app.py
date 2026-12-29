@@ -7,7 +7,14 @@ from werkzeug.security import generate_password_hash, check_password_hash
 # Import other libraries
 import sqlite3
 import os
+# Load SmartDesk settings before reading configuration.
+from pathlib import Path as _SmartDeskPath
+from dotenv import load_dotenv as _load_smartdesk_env
+
+_load_smartdesk_env(_SmartDeskPath(__file__).with_name(".env"), override=False, interpolate=False)
 from functools import wraps
+from contextlib import closing
+from email_service import EVENTS, build_message
 from datetime import datetime, timedelta, timezone
 
 # Import database functions
@@ -919,6 +926,70 @@ def logout():
 
     # Redirect to the Login page
     return redirect(url_for("login"))
+
+# Day 11: read-only admin notification history. SQLite triggers own the queue.
+def _notification_admin(view):
+    @wraps(view)
+    @login_required
+    def checked(*args, **kwargs):
+        with closing(get_connection()) as db:
+            admin = db.execute(
+                "SELECT 1 FROM users WHERE id=? AND role='Admin'", (session["user_id"],)
+            ).fetchone()
+            if not admin:
+                abort(403)
+            response = app.make_response(view(db, *args, **kwargs))
+            response.headers["Cache-Control"] = "private, no-store"
+            response.headers["X-Content-Type-Options"] = "nosniff"
+            return response
+    return checked
+
+
+@app.get("/notifications")
+@_notification_admin
+def notifications(db):
+    states = ("pending", "sending", "sent", "failed", "cancelled")
+    state = request.args.get("state", "")
+    if state and state not in states:
+        abort(400)
+    page = request.args.get("page", 1, type=int)
+    if not 1 <= page <= 1000000:
+        abort(400)
+    counts = dict(db.execute("""
+        SELECT delivery_status, COUNT(*) FROM email_notifications
+        GROUP BY delivery_status
+    """).fetchall())
+    size = 25
+    where = "WHERE n.delivery_status=?" if state else ""
+    params = [state] if state else []
+    rows = db.execute(f"""
+        SELECT n.id, n.ticket_id, n.event_type, n.delivery_status, n.attempts,
+               n.created_at, n.sent_at, n.last_error, u.name AS recipient
+        FROM email_notifications n JOIN users u ON u.id=n.recipient_id
+        {where} ORDER BY n.id DESC LIMIT ? OFFSET ?
+    """, (*params, size + 1, (page - 1) * size)).fetchall()
+    return render_template("notifications.html", rows=rows[:size], states=states,
+                           counts=counts, state=state, page=page, more=len(rows)>size,
+                           events=EVENTS, mode=os.getenv("SMARTDESK_EMAIL_MODE", "preview").strip().lower())
+
+
+@app.get("/notifications/<int:notification_id>/preview")
+@_notification_admin
+def notification_preview(db, notification_id):
+    # Never call deliver_notification here, even when SMTP is enabled.
+    row = db.execute("""
+        SELECT ticket_id, event_type, status_snapshot, 'preview@example.test' AS email
+        FROM email_notifications WHERE id=?
+    """, (notification_id,)).fetchone()
+    if row is None:
+        abort(404)
+    message = build_message(row, "preview@example.test")
+    response = app.response_class(
+        message.get_body(preferencelist=("html",)).get_content(), mimetype="text/html"
+    )
+    response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    return response
+
 
 # Start Flask application
 if __name__ == "__main__":
