@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analytics &amp; Reports | SmartDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='analytics.css') }}">
+</head>
+
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand">Smart<span>Desk</span></div>
+      <nav aria-label="Main navigation">
+        <a href="{{ url_for('home') }}">Dashboard</a>
+        <a class="active" aria-current="page" href="{{ url_for('analytics') }}">Analytics &amp; Reports</a>
+        <a href="{{ url_for('notifications') }}">Email Notifications</a>
+        <a href="{{ url_for('create_ticket') }}">+ Create Ticket</a>
+      </nav>
+      <form action="{{ url_for('logout') }}" method="post">
+        <button class="logout-btn" type="submit">Logout</button>
+      </form>
+    </aside>
+    <main class="main-content">
+      <header>
+        <div>
+          <h1>Analytics &amp; Reports</h1>
+          <p>Ticket activity and service levels as of {{ asof }}</p>
+        </div>
+        <a class="btn" href="{{ url_for('export_analytics', period=period) }}" download>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            aria-hidden="true">
+            <path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" />
+          </svg>
+          Export CSV
+        </a>
+      </header>
+      <div class="filters">
+        <strong>Created in</strong>
+        <nav aria-label="Ticket creation period">
+          {% for value, label in periods.items() %}
+          <a href="{{ url_for('analytics', period=value) }}" {% if value==period %}aria-current="page" {% endif %}>{{
+            label }}</a>
+          {% endfor %}
+        </nav>
+      </div>
+      {% if not stats.total %}
+      <p class="empty">No tickets created in this period. Select another period or create a ticket.</p>
+      {% endif %}
+      <section class="metrics" aria-label="Summary">
+        <article>
+          <h2>Total tickets</h2><b>{{ stats.total }}</b>
+          <p>{{ stats.resolved }} resolved</p>
+        </article>
+        <article>
+          <h2>Active tickets</h2><b>{{ stats.active }}</b>
+          <p><span class="late">{{ stats.overdue }} overdue</span> · {{ stats.soon }} due soon</p>
+        </article>
+        <article>
+          <h2>SLA compliance</h2><b>{{ stats.compliance or '—' }}</b>
+          <p>{{ stats.met }} of {{ stats.assessed }} assessed on time</p>
+        </article>
+        <article>
+          <h2>Avg. resolution time</h2><b>{{ stats.average or '—' }}</b>
+          <p>{{ stats.measured }} timed resolutions</p>
+        </article>
+      </section>
+      <div class="charts">
+        <section class="panel">
+          <h2>Tickets created</h2>
+          <p>Creation dates in Perth time · AWST</p>
+          {% if bars and stats.total > missing %}
+          <div class="bars" aria-label="Ticket volume by date">
+            {% for bar in bars %}
+            <div class="bar" tabindex="0" aria-label="{{ bar.label }}: {{ bar.count }} tickets">
+              <span class="tip">{{ bar.label }} · {{ bar.count }}</span>
+              <svg width="100%" height="100%" viewBox="0 0 20 100" preserveAspectRatio="none" aria-hidden="true">
+                <rect x="1" width="18" y="{{ 100-bar.pct }}" height="{{ bar.pct }}" rx="1" />
+              </svg>
+            </div>
+            {% endfor %}
+          </div>
+          <div class="axis"><span>{{ bars[0].label }}</span>{% if bars|length > 1 %}<span>{{ bars[-1].label }}</span>{%
+            endif %}</div>
+          <details>
+            <summary>View counts by date</summary>
+            {% for bar in bars %}<div class="point"><span>{{ bar.label }}</span><strong>{{ bar.count }}</strong></div>{%
+            endfor %}
+          </details>
+          {% else %}<p class="nodata">No dated tickets in this period.</p>{% endif %}
+          {% if missing %}<p>{{ missing }} undated ticket(s) excluded from the chart.</p>{% endif %}
+        </section>
+        <section class="panel">
+          <h2>Priority breakdown</h2>
+          <p>Share of selected tickets</p>
+          {% for level, count, pct in priority %}
+          <div class="priority">
+            <div class="point"><strong>{{ level }}</strong><span>{{ count }} · {{ pct }}%</span></div>
+            <progress aria-label="{{ level }}" value="{{ pct }}" max="100">{{ pct }}%</progress>
+          </div>
+          {% endfor %}
+        </section>
+      </div>
+      <section class="panel">
+        <h2>Workload by current assignee</h2>
+        <p>Tickets are grouped by who holds them now. A different person may have resolved them.</p>
+        <div class="scroll" tabindex="0" role="region" aria-label="Technician workload">
+          <table>
+            <thead>
+              <tr>
+                <th>Assignee</th>
+                <th>Total</th>
+                <th>Active</th>
+                <th>Overdue</th>
+                <th>Resolved</th>
+                <th>Avg. resolution</th>
+                <th>SLA met</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for row in team %}
+              <tr>
+                <th scope="row">{{ row.name }}{% if row.uid %} <small>#{{ row.uid }}</small>{% endif %}</th>
+                <td>{{ row.total }}</td>
+                <td>{{ row.active }}</td>
+                <td{% if row.overdue %} class="late" {% endif %}>{{ row.overdue }}</td>
+                  <td>{{ row.resolved }}</td>
+                  <td>{{ row.average or '—' }}</td>
+                  <td>{{ row.compliance or '—' }}</td>
+              </tr>
+              {% else %}<tr>
+                <td colspan="7">No technicians or tickets yet.</td>
+              </tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <p class="note">SLA compliance excludes unresolved tickets and missing deadlines or resolution times. A dash
+          means there is no eligible data.</p>
+      </section>
+    </main>
+  </div>
+</body>
+
+</html>

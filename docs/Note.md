@@ -1,6 +1,6 @@
 # SmartDesk – IT Helpdesk Ticket Management System
 
-**Development Journal | Day 1–11**
+**Development Journal | Day 1–12**
 
 These notes preserve implementation decisions, important code examples, tests, bugs and lessons from each development day. Early-day examples describe historical versions and may not match the current code.
 
@@ -1808,8 +1808,22 @@ SMTP delivery of queued ticket messages was tested with a mock. The Gmail self-t
 
 ---
 
-# Project Summary Through Day 11
+# Day 12 – Analytics and reporting
 
-SmartDesk now supports ticket workflows, workload reporting, resolution deadlines and an email queue with admin previews. Before production use, review authorization, CSRF protection, recipient verification and recovery of interrupted deliveries.
+Admins can open `/analytics` and download the filtered results from `/analytics/export.csv`. Both routes check admin access. The dashboard and export share the reporting logic in `reporting.py`.
 
-**Planned for Day 12** — Analytics and reporting.
+## Reading the dashboard
+
+- Filter by ticket creation date using Perth calendar days. Choose 7, 30 or 90 days including today, or all time.
+- All time includes undated tickets in totals. The creation chart needs a valid date.
+- Review priority, active workload, deadlines, SLA compliance and average resolution time. Tickets without a graded SLA outcome do not contribute to the compliance rate.
+- The staff table groups tickets by current assignee. A reassignment can change these counts. They do not identify who resolved each ticket.
+- CSV exports omit email addresses and ticket descriptions.
+
+## Verification
+
+The 97 existing tests and 14 analytics tests passed in the verification environment. Chromium checks covered widths from 360 to 1440 pixels and compared the seven-day export with the dashboard using sample data.
+
+# Project Summary Through Day 12
+
+SmartDesk supports ticket workflows, workload reporting, resolution deadlines, an email queue with admin previews and filtered analytics with CSV export. Before production use, review authorization, CSRF protection, recipient verification and recovery of interrupted deliveries.

@@ -15,6 +15,7 @@ _load_smartdesk_env(_SmartDeskPath(__file__).with_name(".env"), override=False, 
 from functools import wraps
 from contextlib import closing
 from email_service import EVENTS, build_message
+from reporting import report
 from datetime import datetime, timedelta, timezone
 
 # Import database functions
@@ -928,7 +929,7 @@ def logout():
     return redirect(url_for("login"))
 
 # Day 11: read-only admin notification history. SQLite triggers own the queue.
-def _notification_admin(view):
+def _admin_required(view):
     @wraps(view)
     @login_required
     def checked(*args, **kwargs):
@@ -946,7 +947,7 @@ def _notification_admin(view):
 
 
 @app.get("/notifications")
-@_notification_admin
+@_admin_required
 def notifications(db):
     states = ("pending", "sending", "sent", "failed", "cancelled")
     state = request.args.get("state", "")
@@ -974,7 +975,7 @@ def notifications(db):
 
 
 @app.get("/notifications/<int:notification_id>/preview")
-@_notification_admin
+@_admin_required
 def notification_preview(db, notification_id):
     # Never call deliver_notification here, even when SMTP is enabled.
     row = db.execute("""
@@ -989,6 +990,21 @@ def notification_preview(db, notification_id):
     )
     response.headers["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
     return response
+
+
+# Day 12: apply the same database role check to both reports and downloads.
+@app.get("/analytics")
+@_admin_required
+def analytics(db):
+    return report(db, datetime.now(timezone.utc).replace(microsecond=0),
+                  PERTH, _utc_time, ticket_sla)
+
+
+@app.get("/analytics/export.csv")
+@_admin_required
+def export_analytics(db):
+    return report(db, datetime.now(timezone.utc).replace(microsecond=0),
+                  PERTH, _utc_time, ticket_sla, download=True)
 
 
 # Start Flask application

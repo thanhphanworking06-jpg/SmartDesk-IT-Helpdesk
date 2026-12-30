@@ -538,6 +538,7 @@
             >Dashboard</a
           >
           {% if current_role == 'Admin' %}
+          <a href="{{ url_for('analytics') }}">Analytics &amp; Reports</a>
           <a href="{{ url_for('notifications') }}">Email Notifications</a>
           {% endif %}
           <a href="{{ url_for('create_ticket') }}">+ Create Ticket</a>
