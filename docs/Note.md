@@ -1,6 +1,6 @@
 # SmartDesk – IT Helpdesk Ticket Management System
 
-**Development Journal | Day 1–12**
+**Development Journal | Day 1–14**
 
 These notes preserve implementation decisions, important code examples, tests, bugs and lessons from each development day. Early-day examples describe historical versions and may not match the current code.
 
@@ -1827,3 +1827,21 @@ The 97 existing tests and 14 analytics tests passed in the verification environm
 # Project Summary Through Day 12
 
 SmartDesk supports ticket workflows, workload reporting, resolution deadlines, an email queue with admin previews and filtered analytics with CSV export. Before production use, review authorization, CSRF protection, recipient verification and recovery of interrupted deliveries.
+
+---
+
+# Day 13 – Ticket attachments
+
+- Added private image previews and downloads on the ticket detail page. The file list reads metadata without fetching binary content.
+- Validated up to five files per batch and 5 MiB per file. Tested malformed content, oversized uploads, duplicate names and unsupported formats.
+- Stored files in SQLite with cascading deletion. File changes and activity entries commit together.
+- Checked the current ticket owner, assigned technician and Admin role on every request. Attachment forms use a session token.
+- Verified upload, preview, download and deletion in Chromium at 390 and 1440 pixels.
+
+# Day 14 – Integration, recovery and release checks
+
+- Added an end-to-end Flask test for registration, login, ticket creation, upload, assignment, comment, resolution, notification queue and CSV export.
+- Added a SQLite backup utility with integrity and reference checks. Tested reading a saved file from a snapshot after deleting the original ticket.
+- Configured GitHub Actions for Python 3.12 and 3.13. Hosted runs require a push to GitHub.
+- Rewrote the README with upgrade, demo, reporting, backup and recovery instructions.
+- The clean Python 3.12 environment passed 134 tests, including 23 new cases. No live mail was sent during these checks.

@@ -1,0 +1,40 @@
+<section class="detail-card files" id="attachments" aria-labelledby="files-title">
+    <h2 id="files-title">Attachments ({{ files|length }})</h2>
+    <p class="section-description">Add screenshots or documents for the support team.</p>
+    {% for category, message in get_flashed_messages(with_categories=true, category_filter=['file-error','file-ok']) %}
+    <p role="status" class="{{ category }}">{{ message }}</p>
+    {% endfor %}
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('upload_files', ticket_id=ticket.id) }}">
+        <input type="hidden" name="file_token" value="{{ file_token }}">
+        <label for="files">Choose up to 5 files · 5 MB each</label>
+        <input type="file" name="files" id="files" accept=".png,.jpg,.jpeg,.pdf,.txt" multiple required
+            aria-describedby="formats">
+        <small id="formats">PNG or JPEG up to 16 MP, unlocked PDF or UTF-8 TXT</small>
+        <button type="submit">Upload files</button>
+    </form>
+    {% for file in files %}
+    {% set link = url_for('get_file',ticket_id=ticket.id,file_id=file.id) %}
+    <article>
+        <strong>{{ file.filename }}</strong>
+        <small>{{ file.size|filesizeformat(true) }} · {{ file.name }} · {{ file.created_at }} UTC</small>
+        {% if file.mime.startswith("image/") %}
+        <details>
+            <summary>Preview image</summary>
+            <img loading="lazy" src="{{ link }}?preview=1" alt="{{ file.filename }}">
+        </details>
+        {% endif %}
+        <div class="file-actions">
+            <a href="{{ link }}" download>Download</a>
+            {% if current_role == 'Admin' or file.uploader == session.user_id %}
+            <details>
+                <summary>Delete</summary>
+                <form method="post" action="{{ url_for('delete_file',ticket_id=ticket.id,file_id=file.id) }}">
+                    <input type="hidden" name="file_token" value="{{ file_token }}">
+                    <button type="submit">Confirm deletion</button>
+                </form>
+            </details>
+            {% endif %}
+        </div>
+    </article>
+    {% endfor %}
+</section>

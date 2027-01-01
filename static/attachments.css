@@ -1,0 +1,80 @@
+.files {
+  overflow-wrap: anywhere;
+  scroll-margin-top: 20px;
+}
+.files > form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  background: #f6f9ff;
+  border: 1px dashed #9ab4da;
+  padding: 16px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.files input[type="file"] {
+  width: 100%;
+  min-width: 0;
+}
+.files button,
+.files input::file-selector-button {
+  border: 0;
+  background: #1d4ed8;
+  color: white;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+  justify-self: start;
+}
+.files input::file-selector-button {
+  background: #dbeafe;
+  color: #163c91;
+  margin-right: 8px;
+}
+.files small {
+  display: block;
+  color: #475569;
+  line-height: 1.5;
+  font-weight: 400;
+}
+.files article {
+  border-top: 1px solid #e2e8f0;
+  padding-top: 16px;
+  margin-top: 16px;
+  font-size: 14px;
+}
+.files article small {
+  margin: 5px 0;
+}
+.files img {
+  display: block;
+  max-width: 100%;
+  max-height: 400px;
+  margin: 10px auto;
+}
+.files summary,
+.files a {
+  color: #1d4ed8;
+  cursor: pointer;
+  font-weight: 600;
+}
+.file-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 18px;
+  margin-top: 10px;
+}
+.file-actions summary,
+.files .file-error {
+  color: #b42318;
+}
+.file-actions button {
+  background: #b42318;
+  margin-top: 8px;
+}
+.files .file-ok {
+  color: #047857;
+}

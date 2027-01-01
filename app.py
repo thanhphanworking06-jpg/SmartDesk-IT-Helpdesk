@@ -16,6 +16,7 @@ from functools import wraps
 from contextlib import closing
 from email_service import EVENTS, build_message
 from reporting import report
+import attachments
 from datetime import datetime, timedelta, timezone
 
 # Import database functions
@@ -63,6 +64,8 @@ def login_required(view_function):
         return view_function(*args, **kwargs)
 
     return wrapper
+
+attachments.install(app, login_required)
 
 # SQLite CURRENT_TIMESTAMP is UTC with second precision.
 SLA_WARNING_SECONDS = 3600
@@ -351,6 +354,7 @@ def ticket_detail(ticket_id):
         ):
             abort(403)
 
+        files = attachments.list_files(connection, ticket_id)
         # Retrieve IT Support users for Admin assignment
         support_users = []
 
@@ -404,6 +408,8 @@ def ticket_detail(ticket_id):
             current_role == "Admin" or is_assigned_support
         ),
         comments=comments,
+        files=files,
+        file_token=attachments.token(),
         activities=activities
     )
 

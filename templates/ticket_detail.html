@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -16,35 +17,42 @@
             padding: 36px;
             background: #f4f7fb;
         }
+
         .detail-header {
             margin-bottom: 26px;
         }
+
         .detail-header h1 {
             margin: 0 0 8px;
             font-size: 30px;
             font-weight: 800;
             color: #172033;
         }
+
         .detail-header p {
             margin: 0;
             font-size: 14px;
             color: #64748b;
         }
+
         .detail-content {
             max-width: 1100px;
         }
+
         .detail-grid {
             display: grid;
             grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr);
             gap: 22px;
             align-items: start;
         }
+
         .detail-column {
             display: flex;
             flex-direction: column;
             gap: 22px;
             min-width: 0;
         }
+
         .detail-card {
             background: #fff;
             border: 1px solid #e2e8f0;
@@ -52,18 +60,21 @@
             padding: 26px;
             box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
         }
+
         .detail-card h2 {
             margin: 0 0 8px;
             color: #172033;
             font-size: 19px;
             font-weight: 750;
         }
+
         .section-description {
             color: #64748b;
             font-size: 13px;
             line-height: 1.6;
             margin: 0 0 22px;
         }
+
         .ticket-title {
             font-size: 23px;
             font-weight: 750;
@@ -71,6 +82,7 @@
             margin: 0 0 20px;
             overflow-wrap: anywhere;
         }
+
         .ticket-description {
             white-space: pre-wrap;
             overflow-wrap: anywhere;
@@ -79,6 +91,7 @@
             margin: 6px 0 22px;
             font-size: 14px;
         }
+
         .detail-label {
             display: block;
             margin-bottom: 6px;
@@ -86,6 +99,7 @@
             font-weight: 700;
             color: #64748b;
         }
+
         .ticket-meta {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -93,11 +107,13 @@
             border-top: 1px solid #e2e8f0;
             padding-top: 22px;
         }
+
         .meta-value {
             color: #172033;
             font-size: 14px;
             overflow-wrap: anywhere;
         }
+
         .detail-badge {
             display: inline-block;
             padding: 6px 11px;
@@ -107,45 +123,56 @@
             background: #f1f5f9;
             color: #334155;
         }
+
         .detail-badge.status-open {
             background: #fef3c7;
             color: #92400e;
         }
+
         .detail-badge.status-in-progress {
             background: #ede9fe;
             color: #6d28d9;
         }
+
         .detail-badge.status-resolved {
             background: #dcfce7;
             color: #166534;
         }
+
         .detail-badge.priority-low {
             background: #e0f2fe;
             color: #075985;
         }
+
         .detail-badge.priority-medium {
             background: #fef3c7;
             color: #92400e;
         }
+
         .detail-badge.priority-high {
             background: #fee2e2;
             color: #991b1b;
         }
+
         .detail-badge.priority-critical {
             background: #b91c1c;
             color: #fff;
         }
+
         .detail-form {
             display: flex;
             flex-direction: column;
             gap: 14px;
         }
+
         .detail-form label {
             font-size: 13px;
             font-weight: 650;
             color: #334155;
         }
-        .detail-form select, .detail-form textarea {
+
+        .detail-form select,
+        .detail-form textarea {
             width: 100%;
             box-sizing: border-box;
             padding: 12px 14px;
@@ -156,16 +183,20 @@
             font: inherit;
             font-size: 14px;
         }
+
         .detail-form textarea {
             min-height: 110px;
             resize: vertical;
             line-height: 1.6;
         }
-        .detail-form select:focus, .detail-form textarea:focus {
+
+        .detail-form select:focus,
+        .detail-form textarea:focus {
             outline: none;
             border-color: #2563eb;
             box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         }
+
         .detail-submit {
             align-self: flex-start;
             padding: 11px 18px;
@@ -177,21 +208,25 @@
             font-weight: 700;
             cursor: pointer;
         }
+
         .detail-submit:hover {
             background: #1d4ed8;
         }
+
         .entry-list {
             display: flex;
             flex-direction: column;
             gap: 14px;
             margin-bottom: 24px;
         }
+
         .entry {
             padding: 16px;
             background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 12px;
         }
+
         .entry-header {
             display: flex;
             align-items: baseline;
@@ -200,19 +235,23 @@
             flex-wrap: wrap;
             margin-bottom: 8px;
         }
+
         .entry-author {
             color: #172033;
             font-weight: 700;
             font-size: 13px;
         }
+
         .entry-role {
             color: #64748b;
             font-weight: 500;
         }
+
         .entry-time {
             font-size: 12px;
             color: #64748b;
         }
+
         .entry-body {
             margin: 0;
             white-space: pre-wrap;
@@ -221,16 +260,19 @@
             font-size: 14px;
             line-height: 1.65;
         }
+
         .empty-note {
             color: #64748b;
             font-size: 14px;
             margin: 0 0 22px;
         }
+
         .subheading {
             margin: 0 0 14px;
             color: #172033;
             font-size: 16px;
         }
+
         .detail-back {
             display: inline-flex;
             margin: 24px 0 0;
@@ -243,44 +285,100 @@
             font-size: 13px;
             font-weight: 650;
         }
+
         .detail-back:hover {
             background: #f8fafc;
         }
+
         @media (max-width: 980px) {
             .detail-grid {
                 grid-template-columns: 1fr;
             }
         }
+
         @media (max-width: 768px) {
             .detail-main {
                 padding: 20px;
             }
+
             .detail-card {
                 padding: 20px;
             }
         }
+
         @media (max-width: 480px) {
             .ticket-meta {
                 grid-template-columns: 1fr;
             }
         }
-        .resolution-sla { margin-bottom: 22px; }
-        .resolution-sla dl {
-            display: flex; flex-wrap: wrap; gap: 16px 36px; margin: 16px 0 0;
+
+        .resolution-sla {
+            margin-bottom: 22px;
         }
-        .resolution-sla dt { font-size: 13px; color: #475569; margin-bottom: 6px; }
-        .resolution-sla dd { margin: 0; color: #172033; font-size: 15px; font-weight: 600; }
-        .resolution-sla h2 { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-        .resolution-sla .sla-chip { background: #f1f5f9; color: #475569; }
+
+        .resolution-sla dl {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px 36px;
+            margin: 16px 0 0;
+        }
+
+        .resolution-sla dt {
+            font-size: 13px;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        .resolution-sla dd {
+            margin: 0;
+            color: #172033;
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .resolution-sla h2 {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .resolution-sla .sla-chip {
+            background: #f1f5f9;
+            color: #475569;
+        }
+
         .resolution-sla [data-state="On Track"],
-        .resolution-sla [data-state="Met SLA"] { background: #dcfce7; color: #166534; }
-        .resolution-sla [data-state="Due Soon"] { background: #fef3c7; color: #92400e; }
+        .resolution-sla [data-state="Met SLA"] {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .resolution-sla [data-state="Due Soon"] {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
         .resolution-sla [data-state="Overdue"],
-        .resolution-sla [data-state="Breached SLA"] { background: #fee2e2; color: #991b1b; }
-        .resolution-sla small { font-size: 16px; font-variant-numeric: tabular-nums; }
-        .resolution-sla p { margin: 12px 0 0; font-size: 14px; color: #475569; }
+        .resolution-sla [data-state="Breached SLA"] {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .resolution-sla small {
+            font-size: 16px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .resolution-sla p {
+            margin: 12px 0 0;
+            font-size: 14px;
+            color: #475569;
+        }
     </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='attachments.css') }}">
 </head>
+
 <body>
     <div class="app-layout">
         <!-- Sidebar shared with the Dashboard -->
@@ -298,10 +396,10 @@
             </nav>
 
             {% if session.get('user_id') %}
-                <!-- Logout must use POST -->
-                <form action="{{ url_for('logout') }}" method="POST">
-                    <button type="submit" class="logout-btn">Logout</button>
-                </form>
+            <!-- Logout must use POST -->
+            <form action="{{ url_for('logout') }}" method="POST">
+                <button type="submit" class="logout-btn">Logout</button>
+            </form>
             {% endif %}
         </aside>
 
@@ -313,10 +411,11 @@
                 </header>
 
                 {% set sla = ticket.sla %}
-                <section class="detail-card resolution-sla sla-line" aria-labelledby="sla-title"
-                         {% if sla.remaining_seconds is not none %}data-seconds="{{ sla.remaining_seconds }}"{% endif %}>
+                <section class="detail-card resolution-sla sla-line" aria-labelledby="sla-title" {% if
+                    sla.remaining_seconds is not none %}data-seconds="{{ sla.remaining_seconds }}" {% endif %}>
                     <h2 id="sla-title">Resolution SLA
-                        <span class="detail-badge sla-chip" data-state="{{ sla.status }}" role="status">{{ 'SLA unavailable' if sla.status == 'Unknown' else sla.status }}</span>
+                        <span class="detail-badge sla-chip" data-state="{{ sla.status }}" role="status">{{ 'SLA
+                            unavailable' if sla.status == 'Unknown' else sla.status }}</span>
                     </h2>
                     <dl>
                         <div>
@@ -330,15 +429,25 @@
                         {% if sla.remaining_seconds is not none %}
                         <div>
                             <dt>Time to deadline</dt>
-                            <dd><small role="timer">{% set sec = sla.remaining_seconds|abs %}{% if sec >= 86400 %}{{ sec // 86400 }}d {{ sec // 3600 % 24 }}h {{ sec // 60 % 60 }}m{% else %}{{ '%02d:%02d:%02d'|format(sec // 3600, sec // 60 % 60, sec % 60) }}{% endif %} {{ 'overdue' if sla.remaining_seconds < 0 else 'left' }}</small></dd>
+                            <dd><small role="timer">{% set sec = sla.remaining_seconds|abs %}{% if sec >= 86400 %}{{ sec
+                                    // 86400 }}d {{ sec // 3600 % 24 }}h {{ sec // 60 % 60 }}m{% else %}{{
+                                    '%02d:%02d:%02d'|format(sec // 3600, sec // 60 % 60, sec % 60) }}{% endif %} {{
+                                    'overdue' if sla.remaining_seconds < 0 else 'left' }}</small>
+                            </dd>
                         </div>
                         {% endif %}
                         {% if sla.resolved_local %}
-                        <div><dt>Resolved · Perth</dt><dd>{{ sla.resolved_local }}</dd></div>
+                        <div>
+                            <dt>Resolved · Perth</dt>
+                            <dd>{{ sla.resolved_local }}</dd>
+                        </div>
                         {% endif %}
                         {% if sla.resolution_seconds is not none %}
                         {% set duration = sla.resolution_seconds %}
-                        <div><dt>Resolution time</dt><dd>{{ duration // 3600 }}h {{ (duration % 3600) // 60 }}m {{ duration % 60 }}s</dd></div>
+                        <div>
+                            <dt>Resolution time</dt>
+                            <dd>{{ duration // 3600 }}h {{ (duration % 3600) // 60 }}m {{ duration % 60 }}s</dd>
+                        </div>
                         {% endif %}
                     </dl>
                     {% if sla.status == 'Unknown' %}
@@ -359,11 +468,13 @@
                             <div class="ticket-meta">
                                 <div>
                                     <span class="detail-label">Status</span>
-                                    <span class="detail-badge status-{{ ticket.status | lower | replace(' ', '-') }}">{{ ticket.status }}</span>
+                                    <span class="detail-badge status-{{ ticket.status | lower | replace(' ', '-') }}">{{
+                                        ticket.status }}</span>
                                 </div>
                                 <div>
                                     <span class="detail-label">Priority</span>
-                                    <span class="detail-badge priority-{{ ticket.priority | lower }}">{{ ticket.priority }}</span>
+                                    <span class="detail-badge priority-{{ ticket.priority | lower }}">{{ ticket.priority
+                                        }}</span>
                                 </div>
                                 <div>
                                     <span class="detail-label">Created By</span>
@@ -380,32 +491,37 @@
                             </div>
                         </section>
 
+                        {% include "_attachments.html" %}
+
                         <!-- Day 6: Ticket comments -->
                         <section class="detail-card">
                             <h2>Comments</h2>
                             <p class="section-description">Discussion and updates about this ticket.</p>
 
                             {% if comments %}
-                                <div class="entry-list">
-                                    {% for comment in comments %}
-                                        <article class="entry">
-                                            <div class="entry-header">
-                                                <span class="entry-author">{{ comment.author_name }} <span class="entry-role">({{ comment.author_role }})</span></span>
-                                                <time class="entry-time">{{ comment.created_at }}</time>
-                                            </div>
-                                            <p class="entry-body">{{ comment.content }}</p>
-                                        </article>
-                                    {% endfor %}
-                                </div>
+                            <div class="entry-list">
+                                {% for comment in comments %}
+                                <article class="entry">
+                                    <div class="entry-header">
+                                        <span class="entry-author">{{ comment.author_name }} <span
+                                                class="entry-role">({{ comment.author_role }})</span></span>
+                                        <time class="entry-time">{{ comment.created_at }}</time>
+                                    </div>
+                                    <p class="entry-body">{{ comment.content }}</p>
+                                </article>
+                                {% endfor %}
+                            </div>
                             {% else %}
-                                <p class="empty-note">No comments yet.</p>
+                            <p class="empty-note">No comments yet.</p>
                             {% endif %}
 
                             <!-- The backend validates who can comment -->
                             <h3 class="subheading">Add a Comment</h3>
-                            <form class="detail-form" method="POST" action="{{ url_for('add_comment', ticket_id=ticket.id) }}">
+                            <form class="detail-form" method="POST"
+                                action="{{ url_for('add_comment', ticket_id=ticket.id) }}">
                                 <label for="content">Your Comment</label>
-                                <textarea id="content" name="content" rows="4" maxlength="2000" placeholder="Write your comment here..." required></textarea>
+                                <textarea id="content" name="content" rows="4" maxlength="2000"
+                                    placeholder="Write your comment here..." required></textarea>
                                 <button type="submit" class="detail-submit">Post Comment</button>
                             </form>
                         </section>
@@ -414,43 +530,44 @@
                     <div class="detail-column">
                         <!-- Only Admin can assign tickets -->
                         {% if current_role == 'Admin' %}
-                            <section class="detail-card">
-                                <h2>Ticket Assignment</h2>
-                                <p class="section-description">Assign this ticket to an IT Support staff member.</p>
-                                <form class="detail-form" method="POST" action="{{ url_for('assign_ticket', ticket_id=ticket.id) }}">
-                                    <label for="assigned_to">Select IT Support</label>
-                                    <select id="assigned_to" name="assigned_to">
-                                        <option value="">Unassigned</option>
-                                        {% for staff in support_users %}
-                                            <option value="{{ staff.id }}"
-                                                {% if ticket.assigned_to == staff.id %}selected{% endif %}>
-                                                {{ staff.name }}
-                                            </option>
-                                        {% endfor %}
-                                    </select>
-                                    <button type="submit" class="detail-submit">Save Assignment</button>
-                                </form>
-                            </section>
+                        <section class="detail-card">
+                            <h2>Ticket Assignment</h2>
+                            <p class="section-description">Assign this ticket to an IT Support staff member.</p>
+                            <form class="detail-form" method="POST"
+                                action="{{ url_for('assign_ticket', ticket_id=ticket.id) }}">
+                                <label for="assigned_to">Select IT Support</label>
+                                <select id="assigned_to" name="assigned_to">
+                                    <option value="">Unassigned</option>
+                                    {% for staff in support_users %}
+                                    <option value="{{ staff.id }}" {% if ticket.assigned_to==staff.id %}selected{% endif
+                                        %}>
+                                        {{ staff.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="detail-submit">Save Assignment</button>
+                            </form>
+                        </section>
                         {% endif %}
 
                         <!-- Admin and assigned IT Support can update status -->
                         {% if can_update_status %}
-                            <section class="detail-card">
-                                <h2>Update Ticket Status</h2>
-                                <p class="section-description">Update the progress of this support ticket.</p>
-                                <form class="detail-form" method="POST" action="{{ url_for('update_ticket_status', ticket_id=ticket.id) }}">
-                                    <label for="status">Select Status</label>
-                                    <select id="status" name="status">
-                                        {% for option in ['Open', 'In Progress', 'Resolved'] %}
-                                            <option value="{{ option }}"
-                                                {% if ticket.status == option %}selected{% endif %}>
-                                                {{ option }}
-                                            </option>
-                                        {% endfor %}
-                                    </select>
-                                    <button type="submit" class="detail-submit">Save Status</button>
-                                </form>
-                            </section>
+                        <section class="detail-card">
+                            <h2>Update Ticket Status</h2>
+                            <p class="section-description">Update the progress of this support ticket.</p>
+                            <form class="detail-form" method="POST"
+                                action="{{ url_for('update_ticket_status', ticket_id=ticket.id) }}">
+                                <label for="status">Select Status</label>
+                                <select id="status" name="status">
+                                    {% for option in ['Open', 'In Progress', 'Resolved'] %}
+                                    <option value="{{ option }}" {% if ticket.status==option %}selected{% endif %}>
+                                        {{ option }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                                <button type="submit" class="detail-submit">Save Status</button>
+                            </form>
+                        </section>
                         {% endif %}
 
                         <!-- Day 6: Read-only audit trail -->
@@ -458,19 +575,20 @@
                             <h2>Activity History</h2>
                             <p class="section-description">Recorded actions and changes to this ticket.</p>
                             {% if activities %}
-                                <div class="entry-list">
-                                    {% for activity in activities %}
-                                        <article class="entry">
-                                            <div class="entry-header">
-                                                <span class="entry-author">{{ activity.performed_by }} <span class="entry-role">({{ activity.performer_role }})</span></span>
-                                                <time class="entry-time">{{ activity.created_at }}</time>
-                                            </div>
-                                            <p class="entry-body">{{ activity.details }}</p>
-                                        </article>
-                                    {% endfor %}
-                                </div>
+                            <div class="entry-list">
+                                {% for activity in activities %}
+                                <article class="entry">
+                                    <div class="entry-header">
+                                        <span class="entry-author">{{ activity.performed_by }} <span
+                                                class="entry-role">({{ activity.performer_role }})</span></span>
+                                        <time class="entry-time">{{ activity.created_at }}</time>
+                                    </div>
+                                    <p class="entry-body">{{ activity.details }}</p>
+                                </article>
+                                {% endfor %}
+                            </div>
                             {% else %}
-                                <p class="empty-note">No activity history yet.</p>
+                            <p class="empty-note">No activity history yet.</p>
                             {% endif %}
                         </section>
                     </div>
@@ -486,4 +604,5 @@
 
     <script defer src="{{ url_for('static', filename='sla.js', v='2') }}"></script>
 </body>
+
 </html>

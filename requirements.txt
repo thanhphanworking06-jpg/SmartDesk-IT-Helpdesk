@@ -1,7 +1,5 @@
-# SmartDesk web application
-Flask>=3.1,<4.0
-
-# Automated testing
-pytest>=8.0,<10.0
-
+Flask>=3.1,<4
 python-dotenv>=1.0,<2
+Pillow>=12.2,<14
+pypdf>=6.10,<7
+pytest>=8,<10

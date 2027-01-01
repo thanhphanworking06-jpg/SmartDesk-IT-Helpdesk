@@ -280,6 +280,20 @@ def init_db():
             ON ticket_activities(ticket_id)
         """)
 
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS ticket_files (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+                uploader INTEGER NOT NULL REFERENCES users(id),
+                filename TEXT NOT NULL,
+                mime TEXT NOT NULL,
+                content BLOB NOT NULL CHECK(length(content) BETWEEN 1 AND 5242880),
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        connection.execute("""
+            CREATE INDEX IF NOT EXISTS idx_ticket_files ON ticket_files(ticket_id)
+        """)
         _install_sla(connection)
         _install_notifications(connection)
         connection.commit()
